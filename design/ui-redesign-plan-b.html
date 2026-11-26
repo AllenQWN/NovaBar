@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaBar · 方案 B 优化版</title>
+<style>
+  :root{
+    --stage:#0b0b0d;
+    --stage-2:#131316;
+    --ink:#f2f2f5;
+    --ink-2:#9b9ba3;
+    --ink-3:#6b6b73;
+    --line:rgba(255,255,255,.09);
+    --blue:#0A84FF;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+
+  body{
+    background:var(--stage);
+    color:var(--ink);
+    font:400 14px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .page{max-width:1140px;margin:0 auto;padding:56px 28px 96px}
+
+  .page-head{border-bottom:1px solid var(--line);padding-bottom:26px;margin-bottom:40px}
+  .page-head h1{margin:0 0 10px;font-size:27px;font-weight:650;letter-spacing:-.4px}
+  .page-head p{margin:0;color:var(--ink-2);max-width:660px;font-size:13.5px}
+  .page-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+  .page-nav a{
+    color:var(--ink-2);text-decoration:none;font-size:12.5px;
+    padding:5px 11px;border:1px solid var(--line);border-radius:999px;
+    transition:color .15s,border-color .15s;
+  }
+  .page-nav a:hover,.page-nav a:focus-visible{color:var(--ink);border-color:rgba(255,255,255,.28);outline:none}
+
+  section{margin-bottom:60px;scroll-margin-top:24px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+  .sec-head h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.2px}
+  .sec-head .tag{
+    font-size:11px;color:var(--blue);border:1px solid rgba(10,132,255,.4);
+    background:rgba(10,132,255,.1);padding:2px 8px;border-radius:999px;
+  }
+  .sec-note{margin:0 0 24px;color:var(--ink-2);font-size:13px;max-width:680px}
+
+  .stage{
+    background:var(--stage-2);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:40px 24px;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    gap:32px;
+    flex-wrap:wrap;
+  }
+  .figure{margin:0;display:flex;flex-direction:column;align-items:center}
+  .figure figcaption{font-size:12px;color:var(--ink-2);margin-top:14px;text-align:center;max-width:360px;line-height:1.5}
+
+  /* ---------- macOS 外观基底 ---------- */
+  .win{
+    --bg:#EDEDEF;
+    --card:#FFFFFF;
+    --card-2:#F4F4F6;
+    --txt:#1D1D1F;
+    --txt-2:#86868B;
+    --txt-3:#AEAEB2;
+    --hair:rgba(0,0,0,.075);
+    --fill:rgba(0,0,0,.055);
+    --accent:#0A84FF;
+    --green:#34C759;
+    --orange:#FF9F0A;
+    --red:#FF3B30;
+
+    background:var(--bg);
+    color:var(--txt);
+    border-radius:12px;
+    box-shadow:0 24px 60px -18px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.18);
+    overflow:hidden;
+    position:relative;
+  }
+
+  .lights{display:flex;gap:8px}
+  .lights i{width:12px;height:12px;border-radius:50%;display:block}
+  .lights i:nth-child(1){background:#FF5F57}
+  .lights i:nth-child(2){background:#FEBC2E}
+  .lights i:nth-child(3){background:#28C840}
+
+  /* ---------- 设置：侧边栏版 ---------- */
+  .settings-b{
+    width:620px;height:470px;
+    display:flex;flex-direction:column;
+  }
+  .settings-b .titlebar{
+    height:44px;flex:none;
+    display:flex;align-items:center;padding:0 16px;
+    position:relative;
+  }
+  .settings-b .titlebar b{
+    position:absolute;left:0;right:0;text-align:center;
+    font-size:13px;font-weight:600;pointer-events:none;
+  }
+  .settings-b .cols{flex:1;display:flex;min-height:0}
+
+  .sb{
+    width:152px;flex:none;
+    background:var(--card-2);
+    border-right:.5px solid var(--hair);
+    padding:0 8px 10px;
+    display:flex;flex-direction:column;
+    overflow:hidden;
+  }
+  .sb .item{
+    display:flex;align-items:center;gap:8px;
+    font-size:12.5px;color:var(--txt);
+    padding:6px 9px;border-radius:6px;
+    margin-bottom:1px;cursor:pointer;
+    border:0;background:transparent;width:100%;text-align:left;
+    font-family:inherit;
+    transition:background .12s;
+  }
+  .sb .item svg{width:14px;height:14px;color:var(--txt-2);flex:none;transition:color .12s}
+  .sb .item:hover{background:var(--fill)}
+  .sb .item.active{background:rgba(0,0,0,.07);font-weight:600}
+  .sb .item.active svg{color:var(--accent)}
+  .sb .foot{
+    margin-top:auto;padding:8px 9px 0;
+    font-size:10.5px;color:var(--txt-3);
+  }
+
+  .pane{
+    flex:1;min-width:0;
+    padding:18px 22px 20px;
+    overflow:hidden;
+  }
+  .pane[hidden]{display:none}
+  .pane > h3{
+    margin:0 0 3px;
+    font-size:16px;font-weight:600;letter-spacing:-.2px;
+  }
+  .pane > .desc{
+    margin:0 0 16px;
+    font-size:11.5px;color:var(--txt-2);
+  }
+
+  .group{margin-bottom:16px}
+  .group > h4{
+    margin:0 0 6px 3px;
+    font-size:11px;font-weight:600;color:var(--txt-2);letter-spacing:.2px;
+  }
+  .card{
+    background:var(--card);border-radius:10px;overflow:hidden;
+    box-shadow:0 0 0 .5px var(--hair);
+  }
+
+  .row{
+    display:flex;align-items:center;gap:10px;
+    min-height:42px;padding:0 12px;position:relative;
+  }
+  .row + .row::before{
+    content:"";position:absolute;top:0;left:12px;right:0;
+    height:.5px;background:var(--hair);
+  }
+  .row.hasico + .row.hasico::before{left:40px}
+  .row .ico{
+    width:18px;height:18px;flex:none;display:grid;place-items:center;
+    color:var(--txt-2);
+  }
+  .row .ico svg{width:14px;height:14px}
+  .row .label{font-size:12.5px;flex:1;min-width:0}
+  .row .sub{display:block;font-size:10.5px;color:var(--txt-3);margin-top:1px}
+
+  .switch{
+    width:36px;height:21px;border-radius:999px;background:var(--fill);
+    position:relative;flex:none;cursor:pointer;border:0;padding:0;
+    transition:background .18s;
+  }
+  .switch::after{
+    content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;
+    border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.28);
+    transition:transform .18s;
+  }
+  .switch[aria-checked="true"]{background:var(--accent)}
+  .switch[aria-checked="true"]::after{transform:translateX(15px)}
+
+  .select{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:12.5px;color:var(--txt);
+    background:var(--fill);border-radius:6px;
+    padding:3px 6px 3px 8px;border:0;font-family:inherit;cursor:pointer;
+  }
+  .select svg{width:11px;height:11px;color:var(--txt-2)}
+
+  .btn{
+    font:500 12.5px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+    border:0;border-radius:7px;padding:7px 12px;
+    background:var(--fill);color:var(--txt);
+    display:inline-flex;align-items:center;gap:6px;
+    cursor:pointer;transition:background .15s;white-space:nowrap;
+  }
+  .btn:hover{background:rgba(0,0,0,.09)}
+  .btn svg{width:12px;height:12px}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.primary:hover{background:#0070E0}
+  .btn.ghost{background:transparent;color:var(--txt-2)}
+  .btn.ghost:hover{background:var(--fill)}
+  .btn.danger{background:transparent;color:#FF3B30}
+  .btn.danger:hover{background:rgba(255,59,48,.1)}
+  .btn.small{padding:5px 9px;font-size:11.5px}
+
+  .stack{display:flex;gap:8px;align-items:center;padding:10px 12px;flex-wrap:wrap}
+
+  .dot{width:7px;height:7px;border-radius:50%;flex:none}
+  .dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(52,199,89,.16)}
+  .dot.warn{background:var(--orange);box-shadow:0 0 0 3px rgba(255,159,10,.16)}
+
+  .pill{
+    font-size:11px;font-weight:600;padding:2.5px 8px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:5px;
+  }
+  .pill.ok{color:#1B8A3A;background:rgba(52,199,89,.14)}
+
+  .keyrow{
+    display:flex;align-items:center;gap:8px;
+    padding:8px 12px;
+  }
+  .keyrow .field{
+    flex:1;font-size:12px;color:var(--txt-2);
+    background:var(--fill);border-radius:6px;padding:5px 9px;
+    letter-spacing:2px;
+  }
+
+  /* Prompt 列表 */
+  .prompt-row{
+    display:flex;align-items:center;gap:6px;
+    padding:7px 12px;position:relative;
+  }
+  .prompt-row + .prompt-row::before{
+    content:"";position:absolute;top:0;left:12px;right:0;height:.5px;background:var(--hair);
+  }
+  .prompt-row .name{
+    width:86px;flex:none;font-size:12px;
+    background:var(--fill);border-radius:5px;padding:4px 7px;
+  }
+  .prompt-row .cmd{
+    flex:1;min-width:0;font-size:11.5px;color:var(--txt-2);
+    background:var(--fill);border-radius:5px;padding:4px 7px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .prompt-row .del{
+    width:20px;height:20px;border:0;background:transparent;
+    color:var(--txt-3);display:grid;place-items:center;cursor:pointer;border-radius:4px;
+  }
+  .prompt-row .del:hover{color:var(--red);background:rgba(255,59,48,.1)}
+  .prompt-row .del svg{width:13px;height:13px}
+
+  /* ---------- 用量面板 ---------- */
+  .panel{
+    width:320px;
+    --bg:#F6F6F8;
+    border-radius:13px;
+  }
+  .panel .inner{padding:16px}
+
+  .p-head{display:flex;align-items:center;gap:7px;margin-bottom:16px}
+  .p-head .brand{
+    display:flex;align-items:center;gap:6px;
+    font-size:12.5px;font-weight:600;letter-spacing:-.1px;
+  }
+  .p-head .brand svg{width:14px;height:14px;color:var(--accent)}
+  .p-head .spacer{flex:1}
+  .updated{font-size:10.5px;color:var(--txt-3);margin-right:2px}
+  .iconbtn{
+    width:24px;height:24px;border-radius:6px;border:0;background:transparent;
+    color:var(--txt-2);display:grid;place-items:center;cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  .iconbtn:hover{background:var(--fill);color:var(--txt)}
+  .iconbtn svg{width:13px;height:13px}
+  .iconbtn.spinning svg{animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .p-metric{display:flex;align-items:baseline;gap:5px;margin-bottom:10px}
+  .p-metric .big{
+    font-size:28px;font-weight:650;letter-spacing:-1.1px;
+    font-variant-numeric:tabular-nums;line-height:1;
+  }
+  .p-metric .of{font-size:13px;color:var(--txt-2);font-variant-numeric:tabular-nums}
+  .p-metric .spacer{flex:1}
+  .p-metric .pct{
+    font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;
+    letter-spacing:-.2px;
+  }
+  .pct.ok{color:#28A745}
+  .pct.warn{color:#D97706}
+  .pct.high{color:#DC2626}
+
+  .p-bar{height:4px;border-radius:999px;background:var(--fill);overflow:hidden;margin-bottom:9px}
+  .p-bar i{display:block;height:100%;border-radius:999px}
+  .p-bar.ok i{background:#34C759}
+  .p-bar.warn i{background:#FF9F0A}
+  .p-bar.high i{background:#FF3B30}
+
+  .p-meta{
+    display:flex;align-items:center;gap:6px;
+    font-size:11px;color:var(--txt-2);margin-bottom:13px;
+  }
+  .p-meta .spacer{flex:1}
+  .p-meta .rest{color:var(--txt-2);font-variant-numeric:tabular-nums}
+
+  .p-hr{height:.5px;background:var(--hair);margin:0 -16px 11px}
+
+  .p-actions{display:flex;align-items:center;gap:4px}
+  .p-actions .spacer{flex:1}
+  .tbtn{
+    border:0;background:transparent;font-family:inherit;
+    font-size:12px;font-weight:500;color:var(--txt-2);
+    padding:4px 6px;border-radius:5px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:4px;
+    transition:background .15s,color .15s;
+  }
+  .tbtn:hover{background:var(--fill);color:var(--txt)}
+  .tbtn.accent{color:var(--accent)}
+  .tbtn.accent:hover{background:rgba(10,132,255,.1);color:var(--accent)}
+  .tbtn svg{width:11px;height:11px}
+
+  .alert{
+    display:flex;align-items:center;gap:6px;
+    font-size:11px;color:#B45309;background:rgba(255,159,10,.14);
+    padding:5px 8px;border-radius:6px;margin-bottom:10px;
+  }
+  .alert svg{width:12px;height:12px;flex:none}
+
+  /* ---------- 决策说明 ---------- */
+  .decisions{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+  .decision{
+    border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+    background:rgba(255,255,255,.02);
+  }
+  .decision h4{margin:0 0 8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .decision h4 .k{
+    width:18px;height:18px;border-radius:5px;flex:none;
+    background:rgba(10,132,255,.16);color:#6FB8FF;
+    font-size:10.5px;display:grid;place-items:center;font-weight:700;
+  }
+  .decision p{margin:0;font-size:12.5px;color:var(--ink-2)}
+
+  /* ---------- 规范表 ---------- */
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;min-width:640px;font-size:13px}
+  th,td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:600;color:var(--ink-2);font-size:11.5px;letter-spacing:.3px;text-transform:uppercase;background:rgba(255,255,255,.02)}
+  tr:last-child td{border-bottom:0}
+  td code{font:500 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8AC8FF;background:rgba(10,132,255,.12);padding:1.5px 5px;border-radius:4px}
+
+  @media (max-width:760px){
+    .page{padding:32px 16px 64px}
+    .stage{padding:24px 12px;gap:24px}
+    .settings-b{transform:scale(.86);transform-origin:top center}
+  }
+  @media (max-width:520px){
+    .settings-b{transform:scale(.66)}
+  }
+
+  @media print{
+    body{background:#fff;color:#000}
+    .page{max-width:none;padding:0}
+    .stage{background:#fff;border:1px solid #ccc;page-break-inside:avoid}
+    .page-nav{display:none}
+    .sec-head .tag{border-color:#999;color:#333;background:none}
+    .decision{background:#fff;border-color:#ccc}
+    .decision h4 .k{background:#eee;color:#000}
+    .pane[hidden]{display:block}
+    th{background:#f5f5f5}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3.2l1.9 5.1 5.1 1.9-5.1 1.9L12 17.2l-1.9-5.1L5 10.2l5.1-1.9L12 3.2Z"/>
+    <path d="M18.6 16.2l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7.7-1.9Z"/>
+  </symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.4V9h-4.6"/>
+  </symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.8"/>
+  </symbol>
+  <symbol id="i-menubar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.2" y="5" width="17.6" height="14" rx="2.6"/><path d="M3.2 9.4h17.6"/>
+  </symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="8.6" r="3.6"/><path d="M4.8 19.4a7.4 7.4 0 0 1 14.4 0"/>
+  </symbol>
+  <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3.6v7.8"/><path d="M6.9 6.4a8 8 0 1 0 10.2 0"/>
+  </symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.5 10l3.5 3.5L15.5 10"/>
+  </symbol>
+  <symbol id="i-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4.6 6.6h14.8M4.6 12h9.8M4.6 17.4h6.6"/>
+  </symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="7" y="7" width="10" height="10" rx="2"/>
+    <path d="M10 3.4v3.6M14 3.4v3.6M10 17v3.6M14 17v3.6M3.4 10H7M3.4 14H7M17 10h3.6M17 14h3.6"/>
+  </symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <path d="M6.5 12h11"/>
+  </symbol>
+  <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13.5 4.8H19v5.5"/><path d="M19 4.8l-8 8"/>
+    <path d="M18.2 14.4v3.6a2 2 0 0 1-2 2H5.4a2 2 0 0 1-2-2V7.2a2 2 0 0 1 2-2h3.6"/>
+  </symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 4.4l8 14H4l8-14Z"/><path d="M12 10v3.6"/><circle cx="12" cy="16.2" r=".9" fill="currentColor" stroke="none"/>
+  </symbol>
+</svg>
+
+<div class="page">
+
+  <header class="page-head">
+    <h1>方案 B · 优化版</h1>
+    <p>设置页改为侧边栏分页，面板保持极简。这一版重点解决两件事：侧栏只有三组会显得空，以及极简版容易变成「信息太少」。只做浅色，不跟随系统深色模式。</p>
+    <nav class="page-nav" aria-label="页面导航">
+      <a href="#why">优化思路</a>
+      <a href="#settings">设置页</a>
+      <a href="#panel">用量面板</a>
+      <a href="#spec">规范表</a>
+    </nav>
+  </header>
+
+  <section id="why">
+    <div class="sec-head"><h2>这版改了什么</h2></div>
+    <p class="sec-note">四个决策，对应上一版方案 B 的四个薄弱点。</p>
+    <div class="decisions">
+      <div class="decision">
+        <h4><span class="k">1</span>侧栏填满，不再空</h4>
+        <p>把已经存在的「划词操作」和「模型」搬进侧栏，四页正好：通用、账户、划词操作、模型。这也解决了设置页越加越长、要一直往下滚的问题。</p>
+      </div>
+      <div class="decision">
+        <h4><span class="k">2</span>选中态改回灰色</h4>
+        <p>上一版用蓝色填充太跳。macOS 系统设置的实际做法是浅灰圆角底 + 文字加粗，图标才染主色。更原生，也更安静。</p>
+      </div>
+      <div class="decision">
+        <h4><span class="k">3</span>极简不等于信息少</h4>
+        <p>面板去掉「本月用量」小标题省空间，但把用户真正关心的<strong>剩余额度</strong>补进来，和重置日期左右分栏。省的是标签，不是信息。</p>
+      </div>
+      <div class="decision">
+        <h4><span class="k">4</span>操作降权，但保持可达</h4>
+        <p>底部三个操作从实心按钮改成文字按钮：Dashboard 用主色（唯一强调），设置和退出用次级灰。整块更轻，但仍在一行内。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings">
+    <div class="sec-head"><h2>设置页 · 侧边栏分页</h2><span class="tag">点击左侧切换</span></div>
+    <p class="sec-note">620 × 470，侧栏 152pt。四个分页各自承载原本堆在一页里的内容。</p>
+
+    <div class="stage">
+      <figure class="figure">
+        <div class="win settings-b" id="settingsDemo">
+          <div class="titlebar">
+            <div class="lights"><i></i><i></i><i></i></div>
+            <b>NovaBar 设置</b>
+          </div>
+          <div class="cols">
+            <nav class="sb" aria-label="设置分页">
+              <button class="item active" type="button" data-tab="general">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menubar"/></svg>通用
+              </button>
+              <button class="item" type="button" data-tab="account">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg>账户
+              </button>
+              <button class="item" type="button" data-tab="selection">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-text"/></svg>划词操作
+              </button>
+              <button class="item" type="button" data-tab="model">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cpu"/></svg>模型
+              </button>
+              <div class="foot">v1.0.0</div>
+            </nav>
+
+            <div class="pane" data-pane="general">
+              <h3>通用</h3>
+              <p class="desc">刷新节奏与菜单栏显示方式</p>
+
+              <div class="group">
+                <h4>显示</h4>
+                <div class="card">
+                  <div class="row hasico">
+                    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg></span>
+                    <span class="label">自动刷新间隔</span>
+                    <button class="select" type="button">5 分钟<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+                  </div>
+                  <div class="row hasico">
+                    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menubar"/></svg></span>
+                    <span class="label">只显示图标<span class="sub">菜单栏隐藏百分比数字</span></span>
+                    <button class="switch" type="button" role="switch" aria-checked="false" aria-label="只显示图标"></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="group">
+                <h4>启动</h4>
+                <div class="card">
+                  <div class="row hasico">
+                    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-power"/></svg></span>
+                    <span class="label">登录时自动启动</span>
+                    <button class="switch" type="button" role="switch" aria-checked="false" aria-label="登录时自动启动"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane" data-pane="account" hidden>
+              <h3>账户</h3>
+              <p class="desc">Cursor 登录状态，凭证只存在本机钥匙串</p>
+
+              <div class="group">
+                <h4>当前账户</h4>
+                <div class="card">
+                  <div class="row hasico">
+                    <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span>
+                    <span class="label">Cursor<span class="sub">enterprise · 已连接</span></span>
+                    <span class="pill ok"><span class="dot ok"></span>已登录</span>
+                  </div>
+                  <div class="stack">
+                    <button class="btn primary" type="button">重新登录</button>
+                    <button class="btn danger" type="button">退出登录</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="group">
+                <h4>数据来源</h4>
+                <div class="card">
+                  <div class="row">
+                    <span class="label">同步范围</span>
+                    <span class="label" style="flex:0;color:var(--txt-2);font-size:12px">本月用量 · 账单周期</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane" data-pane="selection" hidden>
+              <h3>划词操作</h3>
+              <p class="desc">选中文字后弹出的操作菜单与 Prompt</p>
+
+              <div class="group">
+                <h4>启用</h4>
+                <div class="card">
+                  <div class="row">
+                    <span class="label">选中文字后自动弹出菜单</span>
+                    <button class="switch" type="button" role="switch" aria-checked="true" aria-label="选中文字后自动弹出菜单"></button>
+                  </div>
+                  <div class="row">
+                    <span class="label">辅助功能权限<span class="sub">读取选中文字所必需</span></span>
+                    <span class="pill ok"><span class="dot ok"></span>已授予</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="group">
+                <h4>Prompt 列表</h4>
+                <div class="card">
+                  <div class="prompt-row">
+                    <span class="name">翻译成中文</span>
+                    <span class="cmd">Translate into natural Simplified Chinese…</span>
+                    <button class="del" type="button" aria-label="删除"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                  </div>
+                  <div class="prompt-row">
+                    <span class="name">优化表达</span>
+                    <span class="cmd">Rewrite for clarity and fluency…</span>
+                    <button class="del" type="button" aria-label="删除"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                  </div>
+                  <div class="prompt-row">
+                    <span class="name">总结要点</span>
+                    <span class="cmd">Summarize the key points concisely…</span>
+                    <button class="del" type="button" aria-label="删除"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                  </div>
+                  <div class="prompt-row">
+                    <span class="name">翻译成英文</span>
+                    <span class="cmd">Translate into natural English…</span>
+                    <button class="del" type="button" aria-label="删除"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                  </div>
+                  <div class="stack">
+                    <button class="btn small" type="button">添加</button>
+                    <button class="btn ghost small" type="button">恢复默认</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane" data-pane="model" hidden>
+              <h3>模型</h3>
+              <p class="desc">划词功能调用的大模型</p>
+
+              <div class="group">
+                <h4>提供商</h4>
+                <div class="card">
+                  <div class="row">
+                    <span class="label">提供商</span>
+                    <button class="select" type="button">DeepSeek<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+                  </div>
+                  <div class="row">
+                    <span class="label">模型</span>
+                    <button class="select" type="button">DeepSeek Flash<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+                  </div>
+                  <div class="row">
+                    <span class="label">思考模式<span class="sub">关闭后响应更快、费用更低</span></span>
+                    <button class="switch" type="button" role="switch" aria-checked="false" aria-label="思考模式"></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="group">
+                <h4>凭据</h4>
+                <div class="card">
+                  <div class="keyrow">
+                    <span class="label" style="font-size:12.5px">API Key</span>
+                    <span class="field">••••••••••••••••</span>
+                    <button class="btn small" type="button">更换</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption>点击左侧四个分页查看各自内容。原本堆在一页里的「划词操作」和「模型」被拆到独立分页，不再需要长滚动。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="panel">
+    <div class="sec-head"><h2>用量面板 · 极简优化</h2></div>
+    <p class="sec-note">宽度收到 320，内距 16。省掉小标题，补上剩余额度。</p>
+
+    <div class="stage">
+      <figure class="figure">
+        <div class="win panel">
+          <div class="inner">
+            <div class="p-head">
+              <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>NovaBar</span>
+              <span class="spacer"></span>
+              <span class="updated">18 秒前</span>
+              <button class="iconbtn" type="button" aria-label="刷新"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+            </div>
+
+            <div class="p-metric">
+              <span class="big">$166.89</span>
+              <span class="of">/ $200</span>
+              <span class="spacer"></span>
+              <span class="pct warn">83%</span>
+            </div>
+            <div class="p-bar warn"><i style="width:83%"></i></div>
+            <div class="p-meta">
+              <span>12 月 1 日重置 · enterprise</span>
+              <span class="spacer"></span>
+              <span class="rest">剩余 $33.11</span>
+            </div>
+
+            <div class="p-hr"></div>
+
+            <div class="p-actions">
+              <button class="tbtn accent" type="button">Dashboard<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg></button>
+              <button class="tbtn" type="button">设置</button>
+              <span class="spacer"></span>
+              <button class="tbtn" type="button">退出</button>
+            </div>
+          </div>
+        </div>
+        <figcaption>正常状态 · 83% 橙色。剩余额度右对齐，和重置日期分处两端，扫一眼就知道还能用多少。</figcaption>
+      </figure>
+
+      <figure class="figure">
+        <div class="win panel">
+          <div class="inner">
+            <div class="p-head">
+              <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>NovaBar</span>
+              <span class="spacer"></span>
+              <span class="updated">刚刚</span>
+              <button class="iconbtn" type="button" aria-label="刷新"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+            </div>
+
+            <div class="alert">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-warn"/></svg>
+              额度即将用尽
+            </div>
+
+            <div class="p-metric">
+              <span class="big">$184.60</span>
+              <span class="of">/ $200</span>
+              <span class="spacer"></span>
+              <span class="pct high">92%</span>
+            </div>
+            <div class="p-bar high"><i style="width:92%"></i></div>
+            <div class="p-meta">
+              <span>12 月 1 日重置 · enterprise</span>
+              <span class="spacer"></span>
+              <span class="rest">剩余 $15.40</span>
+            </div>
+
+            <div class="p-hr"></div>
+
+            <div class="p-actions">
+              <button class="tbtn accent" type="button">Dashboard<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg></button>
+              <button class="tbtn" type="button">设置</button>
+              <span class="spacer"></span>
+              <button class="tbtn" type="button">退出</button>
+            </div>
+          </div>
+        </div>
+        <figcaption>临界状态 · 92% 红色，顶部多一条提示。只有超过 85% 才出现，平时不占位置。</figcaption>
+      </figure>
+
+    </div>
+  </section>
+
+  <section id="spec">
+    <div class="sec-head"><h2>尺寸与色值</h2></div>
+    <p class="sec-note">落地到 SwiftUI 时按这张表取值。</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>项目</th><th>取值</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>设置窗口</td><td><code>620 × 470 pt</code></td><td>侧边栏布局需要的最小宽度</td></tr>
+          <tr><td>标题栏高度</td><td><code>44 pt</code></td><td>与侧栏顶部对齐</td></tr>
+          <tr><td>侧栏宽度</td><td><code>152 pt</code></td><td>底色 <code>#F4F4F6</code></td></tr>
+          <tr><td>侧栏项</td><td><code>12.5 pt</code>，高 28，圆角 6</td><td>图标 14pt，间距 8</td></tr>
+          <tr><td>侧栏选中态</td><td><code>rgba(0,0,0,.07)</code></td><td>文字 600 字重，图标染主色</td></tr>
+          <tr><td>分页内距</td><td><code>18 / 22 pt</code></td><td>上、左右</td></tr>
+          <tr><td>分页标题</td><td><code>16 pt Semibold</code></td><td>下接 11.5pt 说明</td></tr>
+          <tr><td>设置行高</td><td><code>42 pt</code></td><td>比单栏版矮 2pt，侧栏版更紧凑</td></tr>
+          <tr><td>行首图标</td><td><code>14 pt</code> / 槽宽 18</td><td>分隔线左缩进 40pt</td></tr>
+          <tr><td>开关</td><td><code>36 × 21 pt</code></td><td>圆点 17pt</td></tr>
+          <tr><td>面板宽度</td><td><code>320 pt</code></td><td>内距 16</td></tr>
+          <tr><td>主数字</td><td><code>28 pt Semibold</code></td><td>等宽数字，字距 -1.1</td></tr>
+          <tr><td>占比数字</td><td><code>14 pt Semibold</code></td><td>用状态色，不做胶囊</td></tr>
+          <tr><td>进度条</td><td><code>4 pt</code></td><td>纯色，不用渐变</td></tr>
+          <tr><td>元信息</td><td><code>11 pt</code></td><td>左重置日期，右剩余额度</td></tr>
+          <tr><td>操作按钮</td><td><code>12 pt Medium</code></td><td>文字按钮，内距 4×6</td></tr>
+          <tr><td>主色 / 正常 / 提醒 / 超限</td><td><code>#0A84FF</code> / <code>#34C759</code> / <code>#FF9F0A</code> / <code>#FF3B30</code></td><td>阈值 60% / 85%</td></tr>
+          <tr><td>面板底色</td><td><code>#F6F6F8</code></td><td>固定浅色，不用 Material（避免偏蓝），不跟随系统深色</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // 侧栏分页切换
+  (function () {
+    var root = document.getElementById('settingsDemo');
+    if (!root) return;
+    var items = root.querySelectorAll('.sb .item');
+    var panes = root.querySelectorAll('.pane');
+
+    items.forEach(function (item) {
+      item.addEventListener('click', function () {
+        var key = item.getAttribute('data-tab');
+        items.forEach(function (el) { el.classList.toggle('active', el === item); });
+        panes.forEach(function (pane) {
+          pane.hidden = pane.getAttribute('data-pane') !== key;
+        });
+      });
+    });
+  })();
+
+  // 开关可点
+  document.querySelectorAll('.switch').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var on = btn.getAttribute('aria-checked') === 'true';
+      btn.setAttribute('aria-checked', on ? 'false' : 'true');
+    });
+  });
+
+  // 刷新按钮转一圈
+  document.querySelectorAll('.iconbtn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (btn.classList.contains('spinning')) return;
+      btn.classList.add('spinning');
+      window.setTimeout(function () { btn.classList.remove('spinning'); }, 900);
+    });
+  });
+</script>
+
+</body>
+</html>

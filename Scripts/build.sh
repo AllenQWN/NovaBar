@@ -20,10 +20,32 @@ swiftc "${SWIFTC_FLAGS[@]}" -parse-as-library \
   Sources/NovaBarKit/CursorSessionStore.swift \
   Sources/NovaBarKit/CursorUsage.swift \
   Sources/NovaBar/NovaBarApp.swift \
+  Sources/NovaBar/DesignTokens.swift \
   Sources/NovaBar/UsageViewModel.swift \
+  Sources/NovaBar/TodoStore.swift \
+  Sources/NovaBar/BirthdayStore.swift \
+  Sources/NovaBar/BirthdayNotifier.swift \
+  Sources/NovaBar/BirthdaySettingsView.swift \
+  Sources/NovaBar/NetworkMonitor.swift \
+  Sources/NovaBar/NetworkStore.swift \
   Sources/NovaBar/MenuContentView.swift \
   Sources/NovaBar/LoginView.swift \
   Sources/NovaBar/SettingsView.swift \
+  Sources/NovaBar/QuickAction/ModelProvider.swift \
+  Sources/NovaBar/QuickAction/PromptStore.swift \
+  Sources/NovaBar/QuickAction/SelectionMonitor.swift \
+  Sources/NovaBar/QuickAction/QuickActionPanel.swift \
+  Sources/NovaBar/QuickAction/QuickActionController.swift \
+  Sources/NovaBar/QuickAction/QuickActionSettingsView.swift \
+  Sources/NovaBar/Screenshot/HotkeyManager.swift \
+  Sources/NovaBar/Screenshot/ScreenshotCapture.swift \
+  Sources/NovaBar/Screenshot/Annotation.swift \
+  Sources/NovaBar/Screenshot/OverlayControls.swift \
+  Sources/NovaBar/Screenshot/TextRecognizer.swift \
+  Sources/NovaBar/Screenshot/OCRResultView.swift \
+  Sources/NovaBar/Screenshot/ScreenshotOverlay.swift \
+  Sources/NovaBar/Screenshot/ScreenshotController.swift \
+  Sources/NovaBar/Screenshot/ScreenshotSettingsView.swift \
   -o .build/release/NovaBar
 
 echo "→ 编译 NovaBarCLI（数据链路调试工具）..."

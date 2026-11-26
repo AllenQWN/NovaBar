@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaBar To-do · 筛选 chips 方案优化版</title>
+<style>
+  :root{
+    --bg:#F5F5F7;--text:#1D1D1F;--text2:#6E6E73;--text3:#AEAEB2;
+    --line:rgba(0,0,0,.08);--hairline:rgba(0,0,0,.075);--fill:rgba(0,0,0,.055);
+    --accent:#0A84FF;--work:#0A84FF;--personal:#AF52DE;
+    --orange:#FF9F0A;--red:#FF3B30;--green:#34C759;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC",sans-serif;
+    font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:56px 32px 96px}
+  @media (max-width:720px){ .wrap{padding:32px 18px 64px} }
+
+  .head{margin-bottom:44px}
+  .kicker{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  h1{font-size:30px;line-height:1.25;letter-spacing:-.6px;margin:0 0 12px;font-weight:700}
+  .lede{font-size:15px;color:var(--text2);margin:0;max-width:720px}
+
+  section{margin-top:52px}
+  h2{font-size:19px;letter-spacing:-.3px;margin:0 0 6px;font-weight:650;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  h2 .tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;background:rgba(10,132,255,.12);color:#0A6FD8}
+  h2 .tag.gray{background:rgba(0,0,0,.06);color:var(--text2)}
+  .sub{color:var(--text2);font-size:13.5px;margin:0 0 24px;max-width:740px}
+
+  .judge{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .judge-item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .judge-item .n{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.06em;margin-bottom:6px}
+  .judge-item .n.fix{color:#C2410C}
+  .judge-item h3{font-size:14px;margin:0 0 5px;font-weight:600}
+  .judge-item p{margin:0;font-size:13px;color:var(--text2);line-height:1.55}
+  .judge-item code{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px}
+
+  .demo-area{
+    display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap;
+    background:linear-gradient(160deg,#EDEDF0 0%,#E4E4E8 100%);
+    border-radius:16px;padding:40px 32px;border:1px solid rgba(0,0,0,.05);
+  }
+  @media (max-width:820px){ .demo-area{padding:26px 16px;gap:24px} }
+
+  /* ===== 面板 ===== */
+  .panel{
+    width:320px;flex:none;background:#fff;border-radius:12px;
+    box-shadow:0 1px 3px rgba(0,0,0,.10),0 14px 40px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.05);
+    overflow:hidden;
+  }
+  .p-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px}
+  .brand{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:650;letter-spacing:-.1px}
+  .brand svg{width:14px;height:14px;color:var(--accent)}
+  .head-right{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text3)}
+  .refresh{width:20px;height:20px;border-radius:5px;border:none;background:transparent;color:var(--text3);display:grid;place-items:center;cursor:pointer;transition:background .12s}
+  .refresh:hover{background:var(--fill);color:var(--text2)}
+  .refresh svg{width:13px;height:13px}
+
+  .tabs{display:flex;gap:2px;margin:0 16px 12px;padding:2px;background:var(--fill);border-radius:7px}
+  .tab{
+    flex:1;height:26px;border:none;background:transparent;border-radius:5.5px;
+    font-family:inherit;font-size:12px;font-weight:500;color:var(--text2);
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;
+  }
+  .tab.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.10),0 0 0 .5px rgba(0,0,0,.055)}
+  .badge{font-size:10px;font-weight:650;padding:0 5px;height:15px;line-height:15px;border-radius:7.5px;background:rgba(10,132,255,.14);color:#0A6FD8;font-variant-numeric:tabular-nums}
+  .tab.on .badge{background:var(--accent);color:#fff}
+
+  .mu{display:flex;align-items:center;gap:6px;width:calc(100% - 32px);margin:0 16px 10px;padding:5px 10px;height:28px;border:none;border-radius:7px;background:rgba(0,0,0,.032);font-family:inherit;cursor:pointer;text-align:left;transition:background .13s}
+  .mu:hover{background:rgba(0,0,0,.06)}
+  .mu-amount{font-size:12.5px;font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+  .mu-total{font-size:10.5px;color:var(--text3);font-variant-numeric:tabular-nums}
+  .mu-bar{flex:1;height:3px;border-radius:1.5px;background:rgba(0,0,0,.085);overflow:hidden;margin:0 3px}
+  .mu-bar i{display:block;height:100%;border-radius:1.5px;background:var(--orange)}
+  .mu-pct{font-size:11px;font-weight:650;color:var(--orange);font-variant-numeric:tabular-nums}
+
+  /* ===== chips ===== */
+  .chip-row{
+    display:flex;align-items:center;gap:5px;
+    padding:0 16px;height:24px;margin-bottom:8px;
+  }
+  .chip{
+    flex:none;height:22px;padding:0 8px;border:none;border-radius:11px;
+    font-family:inherit;font-size:10.5px;font-weight:600;letter-spacing:-.05px;
+    background:transparent;color:var(--text3);cursor:pointer;
+    display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+    transition:background .15s,color .15s;
+  }
+  .chip:hover{background:rgba(0,0,0,.045);color:var(--text2)}
+  .chip .cdot{width:5px;height:5px;border-radius:50%;flex:none;background:currentColor;opacity:.85}
+  .chip .cnum{font-size:9.5px;font-weight:650;opacity:.68;font-variant-numeric:tabular-nums;margin-left:1px}
+
+  .chip.on{background:rgba(0,0,0,.085);color:var(--text)}
+  .chip.on[data-f="work"]{background:rgba(10,132,255,.13);color:#0A6FD8}
+  .chip.on[data-f="personal"]{background:rgba(175,82,222,.13);color:#8E3EB8}
+  .chip.on:hover{background:rgba(0,0,0,.10)}
+  .chip.on[data-f="work"]:hover{background:rgba(10,132,255,.17)}
+  .chip.on[data-f="personal"]:hover{background:rgba(175,82,222,.17)}
+  .chip.zero:not(.on){opacity:.5}
+
+  /* ===== 输入 ===== */
+  .add-wrap{display:flex;gap:6px;padding:0 16px;margin-bottom:8px}
+  .add-row{
+    flex:1;height:32px;border:none;border-radius:8px;background:var(--fill);
+    padding:0 10px;font-size:12.5px;color:var(--text);font-family:inherit;
+    outline:none;transition:background .12s,box-shadow .12s;min-width:0;
+  }
+  .add-row::placeholder{color:var(--text3)}
+  .add-row:focus{background:#fff;box-shadow:0 0 0 1.5px rgba(10,132,255,.5)}
+
+  .cat-pill{
+    flex:none;height:32px;border:none;border-radius:8px;padding:0 9px;
+    font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:5px;
+    transition:background .14s,color .14s,opacity .14s;
+  }
+  .cat-pill .dot{width:5px;height:5px;border-radius:50%;flex:none}
+  .cat-pill[data-cat="work"]{background:rgba(10,132,255,.12);color:#0A6FD8}
+  .cat-pill[data-cat="work"] .dot{background:var(--work)}
+  .cat-pill[data-cat="personal"]{background:rgba(175,82,222,.12);color:#8E3EB8}
+  .cat-pill[data-cat="personal"] .dot{background:var(--personal)}
+  .cat-pill:hover{filter:brightness(.96)}
+  .cat-pill.hidden{display:none}
+
+  /* ===== 列表 ===== */
+  .list-zone{padding:0 16px}
+  .list{list-style:none;margin:0;padding:0}
+  .list.fade{animation:fadeIn .17s ease-out}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  .task{display:flex;align-items:center;gap:9px;height:30px;padding:0 2px;border-radius:6px;transition:background .12s}
+  .task:hover{background:rgba(0,0,0,.028)}
+
+  .tdot{width:5px;height:5px;flex:none;border-radius:50%;margin-right:-2px}
+  .tdot.work{background:var(--work)}
+  .tdot.personal{background:var(--personal)}
+  .tdot.off{display:none}
+
+  .cb{
+    width:14px;height:14px;flex:none;border-radius:4px;border:1.5px solid rgba(0,0,0,.22);
+    background:transparent;cursor:pointer;position:relative;padding:0;transition:background .14s,border-color .14s;
+  }
+  .cb:hover{border-color:var(--accent)}
+  .cb.checked{background:var(--accent);border-color:var(--accent)}
+  .cb.checked::after{content:"";position:absolute;left:3.6px;top:1.4px;width:4px;height:7.5px;border:solid #fff;border-width:0 1.8px 1.8px 0;transform:rotate(42deg)}
+
+  .txt{flex:1;font-size:12.5px;color:var(--text);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .task.done .txt{color:var(--text3);text-decoration:line-through;text-decoration-color:rgba(0,0,0,.22)}
+  .time{font-size:10.5px;color:var(--text3);flex:none;font-variant-numeric:tabular-nums}
+
+  .del{width:18px;height:18px;flex:none;border:none;background:transparent;border-radius:4px;color:var(--text3);font-size:11px;cursor:pointer;opacity:0;transition:opacity .12s,background .12s;display:grid;place-items:center;padding:0}
+  .task:hover .del{opacity:1}
+  .del:hover{background:rgba(0,0,0,.06);color:var(--red)}
+
+  .done-head{display:flex;align-items:center;gap:8px;margin:10px 0 4px}
+  .done-title{font-size:10.5px;color:var(--text3);white-space:nowrap}
+  .done-line{flex:1;height:.5px;background:var(--hairline)}
+  .archive-link{font-family:inherit;font-size:10.5px;color:var(--text3);border:none;background:transparent;cursor:pointer;padding:1px 4px;border-radius:4px;white-space:nowrap;display:inline-flex;align-items:center;gap:1px}
+  .archive-link:hover{background:rgba(0,0,0,.05);color:var(--text2)}
+
+  .empty{padding:16px 4px;font-size:12px;color:var(--text3);text-align:center;line-height:1.6}
+  .empty strong{display:block;font-size:12.5px;color:var(--text2);font-weight:600;margin-bottom:2px}
+
+  .p-actions{display:flex;align-items:center;gap:4px;padding:9px 16px;border-top:.5px solid var(--hairline);margin-top:10px}
+  .act{border:none;background:transparent;font-family:inherit;font-size:12px;color:var(--text2);padding:4px 8px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+  .act:hover{background:var(--fill);color:var(--text)}
+  .act.link{color:var(--accent);font-weight:500}
+  .act svg{width:10px;height:10px}
+  .spacer{margin-left:auto}
+
+  /* 标注 */
+  .annot{flex:1;min-width:250px;display:flex;flex-direction:column;gap:15px}
+  .annot-item{display:flex;gap:11px;align-items:flex-start}
+  .annot-num{width:20px;height:20px;flex:none;border-radius:50%;background:rgba(10,132,255,.12);color:#0A6FD8;font-size:11px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+  .annot-num.g{background:rgba(52,199,89,.14);color:#1B8A3A}
+  .annot-item h4{margin:0 0 2px;font-size:13px;font-weight:600}
+  .annot-item p{margin:0;font-size:12.5px;color:var(--text2);line-height:1.5}
+  .annot-item code{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:11.5px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px}
+
+  /* 三视图 */
+  .views{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+  .view-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .view-card h3{margin:0 0 3px;font-size:13.5px;font-weight:650;display:flex;align-items:center;gap:7px}
+  .view-card h3 .pill{font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.06);color:var(--text2);letter-spacing:.03em}
+  .view-card .note-sm{margin:0 0 12px;font-size:12.5px;color:var(--text2);line-height:1.5}
+  .mini{border:.5px solid var(--hairline);border-radius:8px;padding:8px 10px}
+
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:1px solid var(--line);background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:600px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:600;font-size:12px;color:var(--text2);background:#FAFAFB;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  .ok{color:#1B8A3A;font-weight:600}
+  .warn{color:#B45309;font-weight:600}
+  .bad{color:#B91C1C;font-weight:600}
+  .spec td:first-child{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;color:#0A6FD8;white-space:nowrap}
+  .spec td:nth-child(2){color:var(--text2);white-space:nowrap}
+  .spec td:last-child{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px}
+  td.num{font-variant-numeric:tabular-nums;text-align:right}
+  th.num{text-align:right}
+
+  .note{display:flex;gap:12px;align-items:flex-start;background:rgba(10,132,255,.055);border:1px solid rgba(10,132,255,.16);border-radius:10px;padding:14px 16px;margin-top:18px;font-size:13px;color:#1D3A5C;line-height:1.6}
+  .note.green{background:rgba(52,199,89,.06);border-color:rgba(52,199,89,.2);color:#14532D}
+  .note svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--accent)}
+  .note.green svg{color:var(--green)}
+  .note strong{font-weight:650}
+
+  footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);color:var(--text3);font-size:12.5px}
+
+  @media print{
+    body{background:#fff}
+    .wrap{max-width:none;padding:0}
+    .demo-area{background:#fafafa;border:1px solid #ddd;break-inside:avoid}
+    .panel{box-shadow:none;border:1px solid #ddd}
+    section{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" viewBox="0 0 24 24" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z" fill="currentColor"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor" opacity=".55"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v6M12 7.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+  <header class="head">
+    <div class="kicker">NovaBar · To-do 分类 · 方案 B 优化</div>
+    <h1>筛选 chips 的两个原罪，怎么解掉</h1>
+    <p class="lede">上一版我给的 chips 有两个问题：多占一行高度，「全部」视图里两类混着看不出分界。这次重新设计就针对这两点——把 chips 的筛选状态直接变成新任务的归属，顺手把高度也压回去了。</p>
+  </header>
+
+  <!-- 三个判断 -->
+  <section>
+    <h2>这次改了什么</h2>
+    <p class="sub">方案 B 本身不难看，难的是别让它变成「多一个控件、还多一行」。</p>
+    <div class="judge">
+      <div class="judge-item">
+        <div class="n fix">修复 01 · 高度</div>
+        <h3>chips 替掉分组标题，不是叠加</h3>
+        <p>方案 A 里 Work / Personal 两个组标题要占 44pt。现在 chips 本身就承担了「哪类有多少」这个信息，组标题直接不要了。净省 40pt。</p>
+      </div>
+      <div class="judge-item">
+        <div class="n fix">修复 02 · 全部视图混</div>
+        <h3>全部视图行内挂 5pt 分类点</h3>
+        <p>「全部」里每条任务左侧一个 5pt 圆点，蓝是 Work、紫是 Personal。切到单类视图时圆点自动消失——那里已经不需要了。</p>
+      </div>
+      <div class="judge-item">
+        <div class="n">新增 · 关键优化</div>
+        <h3>筛选状态就是新任务的归属</h3>
+        <p>当前筛在 <code>Work</code>，回车加的任务必然进 Work，不用选。输入框旁的分类胶囊<strong>只在「全部」视图出现</strong>。这比方案 A 还少一个常驻控件。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 主方案 -->
+  <section>
+    <h2>优化后的方案 B <span class="tag">可交互</span></h2>
+    <p class="sub">点上面的 chips 切视图，注意看输入框右边的胶囊什么时候出现、什么时候消失。往输入框敲回车能加任务。</p>
+
+    <div class="demo-area">
+      <div class="panel">
+        <div class="p-head">
+          <span class="brand">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sparkle"/></svg>
+            NovaBar
+          </span>
+          <span class="head-right">
+            0 sec
+            <button class="refresh" aria-label="刷新"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          </span>
+        </div>
+
+        <div class="tabs">
+          <button class="tab on">To-do <span class="badge" id="tabBadge">5</span></button>
+          <button class="tab">用量</button>
+        </div>
+
+        <button class="mu">
+          <span class="mu-amount">$167.56</span>
+          <span class="mu-total">/ $200</span>
+          <span class="mu-bar"><i style="width:84%"></i></span>
+          <span class="mu-pct">84%</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" style="width:9px;height:9px;color:#AEAEB2"><use href="#i-chev"/></svg>
+        </button>
+
+        <div class="chip-row" id="chipRow">
+          <button class="chip on" data-f="all">全部<span class="cnum" id="nAll">5</span></button>
+          <button class="chip" data-f="work"><span class="cdot"></span>Work<span class="cnum" id="nWork">3</span></button>
+          <button class="chip" data-f="personal"><span class="cdot"></span>Personal<span class="cnum" id="nPersonal">2</span></button>
+        </div>
+
+        <div class="add-wrap">
+          <input class="add-row" id="addInput" placeholder="添加任务，回车保存" autocomplete="off">
+          <button class="cat-pill" id="catPill" data-cat="work" aria-label="切换分类">
+            <span class="dot"></span>
+            <span id="catText">Work</span>
+          </button>
+        </div>
+
+        <div class="list-zone">
+          <ul class="list" id="openList"></ul>
+
+          <div class="done-head" id="doneHead">
+            <span class="done-title">已完成 · <span id="doneCount">1</span></span>
+            <span class="done-line"></span>
+            <button class="archive-link">归档 <span id="archCount">12</span> ›</button>
+          </div>
+          <ul class="list" id="doneList"></ul>
+        </div>
+
+        <div class="p-actions">
+          <button class="act link">Dashboard <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg></button>
+          <button class="act">设置</button>
+          <button class="act spacer">退出</button>
+        </div>
+      </div>
+
+      <div class="annot">
+        <div class="annot-item">
+          <span class="annot-num">1</span>
+          <div>
+            <h4>chips 就在用量条下面，一行 24pt</h4>
+            <p>三个 chip 高度 22pt，全圆角。左边「全部」不带色点，右边两个带 5pt 分类色点。</p>
+          </div>
+        </div>
+        <div class="annot-item">
+          <span class="annot-num">2</span>
+          <div>
+            <h4>选中态用分类色，不用深色块</h4>
+            <p>「全部」选中是灰底深字；Work 选中是淡蓝底蓝字；Personal 选中是淡紫底紫字。颜色直接编码分类，比统一深色块更有信息量。</p>
+          </div>
+        </div>
+        <div class="annot-item">
+          <span class="annot-num g">3</span>
+          <div>
+            <h4>筛选即归属</h4>
+            <p>筛在 Work 时，输入框右侧的胶囊消失——因为没得选，只能进 Work。切回「全部」胶囊才出现，告诉你这次会进哪类。</p>
+          </div>
+        </div>
+        <div class="annot-item">
+          <span class="annot-num">4</span>
+          <div>
+            <h4>全部视图才有分类点</h4>
+            <p>5pt 圆点放在 checkbox 左侧。切到 Work 或 Personal 后自动隐藏，行内只剩 checkbox 和文字，横向空间回收 12pt。</p>
+          </div>
+        </div>
+        <div class="annot-item">
+          <span class="annot-num">5</span>
+          <div>
+            <h4>已完成跟随筛选</h4>
+            <p>在 Work 视图只看到 Work 的已完成任务；回「全部」才看全。归档入口不跟随，因为它不分类。</p>
+          </div>
+        </div>
+        <div class="annot-item">
+          <span class="annot-num">6</span>
+          <div>
+            <h4>空视图给的是具体建议</h4>
+            <p>Work 空着时不会只写「暂无任务」，而是「还没有工作类任务 / 在下面输入框加一条」——切过去后不懵。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 三视图 -->
+  <section>
+    <h2>三种筛选状态</h2>
+    <p class="sub">同一个数据源，三个视图。结构完全一致，只有内容和圆点显隐不同，所以切换不会觉得跳。</p>
+    <div class="views">
+      <div class="view-card">
+        <h3>全部 <span class="pill">默认</span></h3>
+        <p class="note-sm">看到全部待办，靠圆点分辨分类。输入框带胶囊。</p>
+        <div class="mini">
+          <div class="chip-row" style="padding:0;height:20px;margin-bottom:8px">
+            <span class="chip on" style="height:19px;font-size:10px">全部<span class="cnum">5</span></span>
+            <span class="chip" style="height:19px;font-size:10px"><span class="cdot"></span>Work<span class="cnum">3</span></span>
+            <span class="chip" style="height:19px;font-size:10px"><span class="cdot"></span>Personal<span class="cnum">2</span></span>
+          </div>
+          <div class="task" style="height:26px"><span class="tdot work"></span><span class="cb"></span><span class="txt">写周报，把截图功能进度补上</span></div>
+          <div class="task" style="height:26px"><span class="tdot work"></span><span class="cb"></span><span class="txt">回复 Allen 的邮件</span></div>
+          <div class="task" style="height:26px"><span class="tdot personal"></span><span class="cb"></span><span class="txt">买牛奶</span></div>
+          <div class="task" style="height:26px"><span class="tdot personal"></span><span class="cb"></span><span class="txt">预约周六剪头发</span></div>
+        </div>
+      </div>
+
+      <div class="view-card">
+        <h3>Work <span class="pill">蓝</span></h3>
+        <p class="note-sm">只剩工作类。圆点消失，胶囊消失，文字多出 12pt。</p>
+        <div class="mini">
+          <div class="chip-row" style="padding:0;height:20px;margin-bottom:8px">
+            <span class="chip" style="height:19px;font-size:10px">全部<span class="cnum">5</span></span>
+            <span class="chip on" data-f="work" style="height:19px;font-size:10px"><span class="cdot"></span>Work<span class="cnum">3</span></span>
+            <span class="chip" style="height:19px;font-size:10px"><span class="cdot"></span>Personal<span class="cnum">2</span></span>
+          </div>
+          <div class="task" style="height:26px"><span class="tdot off"></span><span class="cb"></span><span class="txt">写周报，把截图功能进度补上</span></div>
+          <div class="task" style="height:26px"><span class="tdot off"></span><span class="cb"></span><span class="txt">回复 Allen 的邮件</span></div>
+          <div class="task" style="height:26px"><span class="tdot off"></span><span class="cb"></span><span class="txt">给 To-do 加分类</span></div>
+        </div>
+      </div>
+
+      <div class="view-card">
+        <h3>Personal <span class="pill">紫</span></h3>
+        <p class="note-sm">只剩生活类。空的时候给具体引导，不是「暂无数据」。</p>
+        <div class="mini">
+          <div class="chip-row" style="padding:0;height:20px;margin-bottom:8px">
+            <span class="chip" style="height:19px;font-size:10px">全部<span class="cnum">5</span></span>
+            <span class="chip" style="height:19px;font-size:10px"><span class="cdot"></span>Work<span class="cnum">3</span></span>
+            <span class="chip on" data-f="personal" style="height:19px;font-size:10px"><span class="cdot"></span>Personal<span class="cnum">2</span></span>
+          </div>
+          <div class="task" style="height:26px"><span class="tdot off"></span><span class="cb"></span><span class="txt">买牛奶</span></div>
+          <div class="task" style="height:26px"><span class="tdot off"></span><span class="cb"></span><span class="txt">预约周六剪头发</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- chips 状态 -->
+  <section>
+    <h2>chip 的四种状态</h2>
+    <p class="sub">0 条时整块变淡但不清除——否则你会以为 Personal 这个分类不存在。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>状态</th><th>外观</th><th>规则</th></tr></thead>
+        <tbody>
+          <tr><td><strong>选中 · 全部</strong></td><td>灰底 <code>rgba(0,0,0,.085)</code> + 深字</td><td>没有分类色点</td></tr>
+          <tr><td><strong>选中 · Work</strong></td><td>淡蓝底 <code>rgba(10,132,255,.13)</code> + 蓝字</td><td>蓝点保留</td></tr>
+          <tr><td><strong>选中 · Personal</strong></td><td>淡紫底 <code>rgba(175,82,222,.13)</code> + 紫字</td><td>紫点保留</td></tr>
+          <tr><td><strong>未选中</strong></td><td>透明底 + <code>#AEAEB2</code> 字</td><td>hover 出 <code>rgba(0,0,0,.045)</code></td></tr>
+          <tr><td><strong>未选中 · 0 条</strong></td><td>整块 <code>opacity:.5</code></td><td>仍可点，仍能加任务</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><strong>为什么 0 条不隐藏 chip：</strong>隐藏了用户就不知道还有 Personal 这一类，也就不会去用它。变淡是「暂时没东西」，隐藏是「这个功能不存在」——差别很大。</div>
+    </div>
+  </section>
+
+  <!-- 高度对比 -->
+  <section>
+    <h2>高度账：比方案 A 还省 40pt</h2>
+    <p class="sub">以「Work 3 条 + Personal 2 条」为例，算到已完成分隔线之前的固定高度。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>区块</th><th class="num">方案 A（分组）</th><th class="num">方案 B 优化后</th></tr></thead>
+        <tbody>
+          <tr><td>tab 分段控件</td><td class="num">26</td><td class="num">26</td></tr>
+          <tr><td>用量条</td><td class="num">28</td><td class="num">28</td></tr>
+          <tr><td>标题行 / chips 行</td><td class="num">20</td><td class="num">24</td></tr>
+          <tr><td>输入框</td><td class="num">32</td><td class="num">32</td></tr>
+          <tr><td>分组标题 × 2</td><td class="num">44</td><td class="num">—</td></tr>
+          <tr><td><strong>固定部分合计</strong></td><td class="num"><strong>150</strong></td><td class="num"><strong>110</strong></td></tr>
+          <tr><td>任务行（5 条 × 30）</td><td class="num">150</td><td class="num">150</td></tr>
+          <tr><td><strong>总计</strong></td><td class="num"><strong>300</strong></td><td class="num"><strong>260</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note green">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><strong>方案 B 优化后比方案 A 矮 40pt，而且少一个常驻控件</strong>（胶囊只在「全部」视图出现）。分类数量信息没有丢——它在 chips 的计数里，比组标题更省地方。</div>
+    </div>
+  </section>
+
+  <!-- 规范 -->
+  <section>
+    <h2>尺寸与配色</h2>
+    <div class="table-wrap">
+      <table class="spec">
+        <thead><tr><th>项目</th><th>说明</th><th>值</th></tr></thead>
+        <tbody>
+          <tr><td>chip 行高</td><td>含上下留白</td><td>24pt</td></tr>
+          <tr><td>chip 高度</td><td>—</td><td>22pt</td></tr>
+          <tr><td>chip 圆角</td><td>全圆</td><td>11pt</td></tr>
+          <tr><td>chip 内边距</td><td>左右</td><td>8pt</td></tr>
+          <tr><td>chip 字号</td><td>—</td><td>10.5pt / 600</td></tr>
+          <tr><td>chip 间距</td><td>—</td><td>5pt</td></tr>
+          <tr><td>chip 色点</td><td>Work / Personal</td><td>5pt</td></tr>
+          <tr><td>chip 计数</td><td>—</td><td>9.5pt / 650 / opacity .68</td></tr>
+          <tr><td>Work 色</td><td>点 / 选中字</td><td>#0A84FF / #0A6FD8</td></tr>
+          <tr><td>Personal 色</td><td>点 / 选中字</td><td>#AF52DE / #8E3EB8</td></tr>
+          <tr><td>选中底 · 全部</td><td>—</td><td>rgba(0,0,0,.085)</td></tr>
+          <tr><td>选中底 · Work</td><td>—</td><td>rgba(10,132,255,.13)</td></tr>
+          <tr><td>选中底 · Personal</td><td>—</td><td>rgba(175,82,222,.13)</td></tr>
+          <tr><td>未选中字色</td><td>—</td><td>#AEAEB2</td></tr>
+          <tr><td>0 条透明度</td><td>未选中时</td><td>0.5</td></tr>
+          <tr><td>行内分类点</td><td>仅全部视图</td><td>5pt / 距 checkbox 左侧 9pt</td></tr>
+          <tr><td>任务行高</td><td>不变</td><td>30pt</td></tr>
+          <tr><td>胶囊显示条件</td><td>筛选 = 全部</td><td>否则 display:none</td></tr>
+          <tr><td>筛选记忆</td><td>存 UserDefaults</td><td>novabar.todo.filter</td></tr>
+          <tr><td>胶囊记忆</td><td>存 UserDefaults</td><td>novabar.todo.lastCategory</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><strong>旧数据兼容：</strong>已有待办没有 category 字段，解码时缺失默认归 <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px">.work</code>；筛选状态缺失默认 <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px">all</code>。不需要迁移脚本，也不会因为解码失败丢数据。</div>
+    </div>
+  </section>
+
+  <footer>
+    NovaBar · To-do 分类 · 方案 B 优化稿 · 定稿后改 <span style="font-family:ui-monospace,Menlo,monospace">TodoStore.swift</span>（category + filter 持久化）+ <span style="font-family:ui-monospace,Menlo,monospace">MenuContentView.swift</span>（chips + 条件胶囊 + 行内圆点）。
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    var tasks = [
+      { id: 1, text: '写周报，把截图功能进度补上', cat: 'work', done: false },
+      { id: 2, text: '回复 Allen 的邮件', cat: 'work', done: false },
+      { id: 3, text: '给 To-do 加分类', cat: 'work', done: false },
+      { id: 4, text: '买牛奶', cat: 'personal', done: false },
+      { id: 5, text: '预约周六剪头发', cat: 'personal', done: false },
+      { id: 6, text: '提交 PR', cat: 'work', done: true, doneLabel: '3 天前' }
+    ];
+    var filter = 'all';
+    var draftCat = 'work';
+    var nextId = 7;
+
+    var openList = document.getElementById('openList');
+    var doneList = document.getElementById('doneList');
+    var doneHead = document.getElementById('doneHead');
+    var chipRow = document.getElementById('chipRow');
+    var catPill = document.getElementById('catPill');
+    var catText = document.getElementById('catText');
+    var addInput = document.getElementById('addInput');
+    var nAll = document.getElementById('nAll');
+    var nWork = document.getElementById('nWork');
+    var nPersonal = document.getElementById('nPersonal');
+    var doneCount = document.getElementById('doneCount');
+    var tabBadge = document.getElementById('tabBadge');
+
+    function catLabel(c) { return c === 'work' ? 'Work' : 'Personal'; }
+
+    function makeRow(t, isDone) {
+      var li = document.createElement('li');
+      li.className = 'task' + (isDone ? ' done' : '');
+
+      var dot = document.createElement('span');
+      dot.className = 'tdot ' + t.cat + (filter === 'all' ? '' : ' off');
+      li.appendChild(dot);
+
+      var cb = document.createElement('button');
+      cb.className = 'cb' + (isDone ? ' checked' : '');
+      cb.setAttribute('aria-label', isDone ? '取消完成' : '完成');
+      cb.dataset.id = t.id;
+      li.appendChild(cb);
+
+      var span = document.createElement('span');
+      span.className = 'txt';
+      span.textContent = t.text;
+      li.appendChild(span);
+
+      if (isDone && t.doneLabel) {
+        var tm = document.createElement('span');
+        tm.className = 'time';
+        tm.textContent = t.doneLabel;
+        li.appendChild(tm);
+      }
+
+      var del = document.createElement('button');
+      del.className = 'del';
+      del.setAttribute('aria-label', '删除');
+      del.textContent = '✕';
+      del.dataset.id = t.id;
+      li.appendChild(del);
+
+      return li;
+    }
+
+    function render(animate) {
+      var wOpen = tasks.filter(function (t) { return !t.done && t.cat === 'work'; }).length;
+      var pOpen = tasks.filter(function (t) { return !t.done && t.cat === 'personal'; }).length;
+      var allOpen = wOpen + pOpen;
+
+      nAll.textContent = String(allOpen);
+      nWork.textContent = String(wOpen);
+      nPersonal.textContent = String(pOpen);
+      tabBadge.textContent = String(allOpen);
+
+      var chips = chipRow.querySelectorAll('.chip');
+      for (var i = 0; i < chips.length; i++) {
+        var c = chips[i];
+        c.classList.toggle('on', c.dataset.f === filter);
+      }
+      chips[1].classList.toggle('zero', wOpen === 0);
+      chips[2].classList.toggle('zero', pOpen === 0);
+
+      catPill.classList.toggle('hidden', filter !== 'all');
+      catPill.dataset.cat = draftCat;
+      catText.textContent = catLabel(draftCat);
+
+      var open = tasks.filter(function (t) {
+        if (t.done) return false;
+        return filter === 'all' ? true : t.cat === filter;
+      });
+      var done = tasks.filter(function (t) {
+        if (!t.done) return false;
+        return filter === 'all' ? true : t.cat === filter;
+      });
+
+      openList.innerHTML = '';
+      if (open.length === 0) {
+        var div = document.createElement('div');
+        div.className = 'empty';
+        if (filter === 'work') {
+          div.innerHTML = '<strong>还没有工作类任务</strong>在下面输入框加一条，会自动归到 Work';
+        } else if (filter === 'personal') {
+          div.innerHTML = '<strong>还没有生活类任务</strong>在下面输入框加一条，会自动归到 Personal';
+        } else {
+          div.innerHTML = '<strong>还没有任务</strong>在下面输入框敲回车就能加';
+        }
+        openList.appendChild(div);
+      } else {
+        for (var j = 0; j < open.length; j++) openList.appendChild(makeRow(open[j], false));
+      }
+
+      doneList.innerHTML = '';
+      doneCount.textContent = String(done.length);
+      doneHead.style.display = done.length === 0 ? 'none' : '';
+      for (var k = 0; k < done.length; k++) doneList.appendChild(makeRow(done[k], true));
+
+      if (animate) {
+        openList.classList.remove('fade');
+        void openList.offsetWidth;
+        openList.classList.add('fade');
+      }
+    }
+
+    chipRow.addEventListener('click', function (e) {
+      var chip = e.target.closest('.chip');
+      if (!chip) return;
+      filter = chip.dataset.f;
+      render(true);
+    });
+
+    catPill.addEventListener('click', function () {
+      draftCat = draftCat === 'work' ? 'personal' : 'work';
+      render(false);
+    });
+
+    addInput.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      var value = addInput.value.trim();
+      if (!value) return;
+      var cat = filter === 'all' ? draftCat : filter;
+      tasks.unshift({ id: nextId++, text: value, cat: cat, done: false });
+      addInput.value = '';
+      render(true);
+    });
+
+    document.addEventListener('click', function (e) {
+      var cb = e.target.closest('.cb');
+      if (cb) {
+        var id = Number(cb.dataset.id);
+        var t = tasks.filter(function (x) { return x.id === id; })[0];
+        if (!t) return;
+        t.done = !t.done;
+        if (t.done) t.doneLabel = '刚刚';
+        else delete t.doneLabel;
+        render(true);
+        return;
+      }
+      var del = e.target.closest('.del');
+      if (del) {
+        var did = Number(del.dataset.id);
+        tasks = tasks.filter(function (x) { return x.id !== did; });
+        render(true);
+      }
+    });
+
+    render(false);
+  })();
+</script>
+
+</body>
+</html>

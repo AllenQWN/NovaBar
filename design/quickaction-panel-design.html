@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaBar 划词面板 · 视觉方案</title>
+<style>
+  :root{
+    --page-bg:#0e0e10;
+    --text:#f5f5f7;
+    --text-dim:#a1a1a6;
+    --text-dim2:#6e6e73;
+    --line:rgba(255,255,255,0.09);
+    --accent:#0a84ff;
+    --panel-bg:#ffffff;
+    --panel-text:#1d1d1f;
+    --panel-dim:#6e6e73;
+    --panel-dim2:#a1a1a6;
+    --hairline:rgba(0,0,0,0.07);
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    font-family:var(--font);
+    background:radial-gradient(1200px 600px at 15% -10%,#1c1c22 0%,var(--page-bg) 55%) no-repeat,var(--page-bg);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.6;
+  }
+
+  .wrap{max-width:1180px;margin:0 auto;padding:0 32px 96px;}
+
+  /* ---------- 头部 ---------- */
+  .hero{padding:76px 0 44px;}
+  .eyebrow{
+    margin:0 0 14px;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--accent);
+    font-weight:600;
+  }
+  h1{
+    margin:0 0 16px;
+    font-size:clamp(30px,4.4vw,46px);
+    line-height:1.18;
+    letter-spacing:-.02em;
+    font-weight:700;
+  }
+  .lede{
+    margin:0;
+    max-width:58ch;
+    font-size:15.5px;
+    color:var(--text-dim);
+  }
+  .hint{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    margin-top:22px;
+    padding:7px 13px;
+    border-radius:999px;
+    background:rgba(10,132,255,0.12);
+    color:#8fc4ff;
+    font-size:12.5px;
+  }
+  .hint svg{width:13px;height:13px;}
+
+  /* ---------- 方案区 ---------- */
+  .plan{
+    display:grid;
+    grid-template-columns:248px minmax(0,1fr);
+    gap:48px;
+    padding:60px 0;
+    border-top:0.5px solid var(--line);
+  }
+  .plan-head{position:sticky;top:40px;align-self:start;}
+  .badge{
+    display:inline-block;
+    padding:3px 9px;
+    border-radius:6px;
+    background:rgba(255,255,255,0.08);
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.04em;
+    color:var(--text-dim);
+  }
+  .badge.rec{background:rgba(10,132,255,0.16);color:#8fc4ff;}
+  .plan h2{
+    margin:12px 0 10px;
+    font-size:21px;
+    letter-spacing:-.01em;
+    font-weight:650;
+  }
+  .plan p{
+    margin:0;
+    font-size:13.5px;
+    color:var(--text-dim);
+    line-height:1.7;
+  }
+  .plan .pros{
+    margin:16px 0 0;
+    padding:0;
+    list-style:none;
+    font-size:12.5px;
+    color:var(--text-dim2);
+  }
+  .plan .pros li{
+    position:relative;
+    padding-left:15px;
+    margin-bottom:5px;
+  }
+  .plan .pros li::before{
+    content:"";
+    position:absolute;
+    left:0;top:9px;
+    width:5px;height:5px;
+    border-radius:50%;
+    background:var(--accent);
+    opacity:.65;
+  }
+
+  .demos{display:flex;flex-wrap:wrap;gap:34px;align-items:flex-start;}
+  .demo{margin:0;}
+  .demo figcaption{
+    margin-top:14px;
+    font-size:12px;
+    color:var(--text-dim2);
+    letter-spacing:.02em;
+  }
+  .demo figcaption b{color:var(--text-dim);font-weight:600;}
+
+  /* ---------- 浮窗本体 ---------- */
+  .panel{
+    width:min(360px,100%);
+    background:var(--panel-bg);
+    color:var(--panel-text);
+    border-radius:14px;
+    padding:14px;
+    font-size:13px;
+    line-height:1.5;
+    box-shadow:
+      0 0 0 0.5px rgba(0,0,0,0.09),
+      0 22px 48px -14px rgba(0,0,0,0.6),
+      0 6px 16px -6px rgba(0,0,0,0.35);
+  }
+
+  .head{display:flex;align-items:flex-start;gap:10px;}
+  .head-text{min-width:0;flex:1;}
+  .src{
+    margin:0;
+    font-size:12px;
+    line-height:1.45;
+    color:var(--panel-dim);
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .model{
+    margin:3px 0 0;
+    font-size:10px;
+    color:var(--panel-dim2);
+  }
+  .close{
+    flex:none;
+    width:20px;height:20px;
+    display:grid;place-items:center;
+    border:0;border-radius:5px;
+    background:transparent;
+    color:var(--panel-dim2);
+    cursor:pointer;
+    padding:0;
+  }
+  .close:hover{background:rgba(0,0,0,0.06);color:var(--panel-dim);}
+  .close svg{width:9px;height:9px;}
+
+  /* 状态切换 */
+  .state-result{display:none;}
+  .panel[data-state="result"] .state-menu{display:none;}
+  .panel[data-state="result"] .state-result{display:block;}
+
+  /* --- 方案 A：胶囊网格 --- */
+  .grid2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px;
+    margin-top:12px;
+  }
+  .act{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:8px 10px;
+    border:0;
+    border-radius:8px;
+    background:rgba(0,0,0,0.045);
+    color:var(--panel-text);
+    font-family:inherit;
+    font-size:12.5px;
+    text-align:left;
+    cursor:pointer;
+    transition:background .14s ease;
+  }
+  .act:hover{background:rgba(0,0,0,0.085);}
+  .act:active{transform:translateY(0.5px);}
+  .act svg{width:13px;height:13px;flex:none;color:var(--accent);}
+  .act span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  /* --- 方案 B：列表行 --- */
+  .list{display:flex;flex-direction:column;gap:1px;margin-top:12px;}
+  .row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    width:100%;
+    padding:8px 9px;
+    border:0;
+    border-radius:7px;
+    background:transparent;
+    color:var(--panel-text);
+    font-family:inherit;
+    font-size:13px;
+    text-align:left;
+    cursor:pointer;
+    transition:background .14s ease;
+  }
+  .row:hover{background:rgba(0,0,0,0.05);}
+  .row svg{width:13px;height:13px;flex:none;color:var(--accent);}
+  .row .kbd{
+    margin-left:auto;
+    font-size:10px;
+    color:var(--panel-dim2);
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* --- 方案 C：轻量 chips --- */
+  .chips{display:flex;flex-wrap:wrap;gap:2px;margin-top:12px;}
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:6px 9px;
+    border:0;
+    border-radius:999px;
+    background:transparent;
+    color:var(--panel-text);
+    font-family:inherit;
+    font-size:12px;
+    cursor:pointer;
+    transition:background .14s ease;
+  }
+  .chip:hover{background:rgba(0,0,0,0.06);}
+  .chip svg{width:12px;height:12px;flex:none;color:var(--accent);}
+
+  /* --- 结果区 --- */
+  .pill{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:3px 9px;
+    border-radius:999px;
+    background:rgba(10,132,255,0.1);
+    color:var(--accent);
+    font-size:11.5px;
+    font-weight:600;
+  }
+  .pill svg{width:11px;height:11px;}
+
+  .label{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:11.5px;
+    font-weight:600;
+    color:var(--panel-dim);
+    letter-spacing:.02em;
+  }
+  .label svg{width:11px;height:11px;color:var(--accent);}
+
+  .result-body{
+    margin-top:10px;
+    padding:11px 12px;
+    border-radius:10px;
+    background:rgba(0,0,0,0.04);
+    font-size:13px;
+    line-height:1.62;
+  }
+
+  .result-quote{
+    margin-top:11px;
+    padding:1px 0 1px 13px;
+    border-left:2.5px solid rgba(10,132,255,0.42);
+    font-size:13px;
+    line-height:1.68;
+  }
+
+  .result-plain{
+    margin-top:13px;
+    padding-top:13px;
+    border-top:0.5px solid var(--hairline);
+    font-size:13px;
+    line-height:1.72;
+  }
+
+  .foot{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:12px;
+  }
+  .spacer{flex:1;}
+  .btn-primary{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:5px 11px;
+    border:0;
+    border-radius:7px;
+    background:var(--accent);
+    color:#fff;
+    font-family:inherit;
+    font-size:11.5px;
+    font-weight:500;
+    cursor:pointer;
+  }
+  .btn-primary:hover{background:#0a76e3;}
+  .btn-primary svg{width:11px;height:11px;}
+  .btn-ghost{
+    padding:5px 12px;
+    border:0.5px solid rgba(0,0,0,0.16);
+    border-radius:7px;
+    background:transparent;
+    color:var(--panel-text);
+    font-family:inherit;
+    font-size:11.5px;
+    cursor:pointer;
+  }
+  .btn-ghost:hover{background:rgba(0,0,0,0.045);}
+
+  /* --- 深色浮窗 --- */
+  .panel.dark{
+    --panel-bg:#1e1e20;
+    --panel-text:#f5f5f7;
+    --panel-dim:#a1a1a6;
+    --panel-dim2:#6e6e73;
+    --hairline:rgba(255,255,255,0.09);
+    background:var(--panel-bg);
+    color:var(--panel-text);
+    box-shadow:
+      0 0 0 0.5px rgba(255,255,255,0.11),
+      0 22px 48px -14px rgba(0,0,0,0.75),
+      0 6px 16px -6px rgba(0,0,0,0.5);
+  }
+  .panel.dark .act{background:rgba(255,255,255,0.07);}
+  .panel.dark .act:hover{background:rgba(255,255,255,0.13);}
+  .panel.dark .row:hover{background:rgba(255,255,255,0.08);}
+  .panel.dark .chip:hover{background:rgba(255,255,255,0.08);}
+  .panel.dark .close:hover{background:rgba(255,255,255,0.1);}
+  .panel.dark .result-body{background:rgba(255,255,255,0.065);}
+  .panel.dark .btn-ghost{border-color:rgba(255,255,255,0.18);}
+  .panel.dark .btn-ghost:hover{background:rgba(255,255,255,0.08);}
+
+  .dark-stage{
+    display:flex;flex-wrap:wrap;gap:34px;
+    padding:34px;
+    border-radius:18px;
+    background:#0a0a0c;
+    border:0.5px solid var(--line);
+  }
+
+  /* ---------- 规范表 ---------- */
+  .spec{padding:60px 0 0;border-top:0.5px solid var(--line);}
+  .spec h2{margin:0 0 8px;font-size:21px;font-weight:650;letter-spacing:-.01em;}
+  .spec > p{margin:0 0 26px;font-size:13.5px;color:var(--text-dim);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{
+    text-align:left;
+    padding:11px 14px;
+    border-bottom:0.5px solid var(--line);
+    vertical-align:top;
+  }
+  th{
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--text-dim2);
+    padding-bottom:9px;
+  }
+  td:first-child{color:var(--text-dim);white-space:nowrap;width:150px;}
+  td code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:12px;
+    color:#8fc4ff;
+    background:rgba(10,132,255,0.1);
+    padding:1px 5px;
+    border-radius:4px;
+  }
+  .swatch{
+    display:inline-block;
+    width:11px;height:11px;
+    border-radius:3px;
+    margin-right:6px;
+    vertical-align:-1px;
+    border:0.5px solid rgba(255,255,255,0.2);
+  }
+
+  footer{
+    margin-top:56px;
+    padding-top:28px;
+    border-top:0.5px solid var(--line);
+    font-size:12.5px;
+    color:var(--text-dim2);
+  }
+
+  @media (max-width:900px){
+    .wrap{padding:0 20px 64px;}
+    .plan{grid-template-columns:1fr;gap:28px;padding:44px 0;}
+    .plan-head{position:static;}
+    .hero{padding:52px 0 32px;}
+    .demos{gap:28px;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;}
+  }
+
+  @media print{
+    body{background:#fff;color:#111;}
+    .wrap{max-width:none;padding:0;}
+    .hint{display:none;}
+    .hero{padding:0 0 24px;}
+    .eyebrow{color:#0a6ed1;}
+    .plan{border-color:#ddd;page-break-inside:avoid;}
+    .panel{box-shadow:0 0 0 1px #ddd;}
+    .dark-stage{background:#fff;border-color:#ddd;}
+    .panel.dark{--panel-bg:#fff;--panel-text:#111;--panel-dim:#555;--panel-dim2:#888;--hairline:#ddd;box-shadow:0 0 0 1px #ddd;color:#111;}
+    .panel.dark .act{background:#f2f2f2;}
+    .panel.dark .result-body{background:#f5f5f5;}
+    .plan p,.lede,td:first-child,.demo figcaption,footer{color:#444;}
+    .badge{background:#eee;color:#333;}
+    .badge.rec{background:#e3f0ff;color:#0a6ed1;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <p class="eyebrow">NovaBar · 划词快捷操作</p>
+    <h1>两个界面的视觉方案</h1>
+    <p class="lede">同一套功能，三种呈现方式。左边是选完文字后弹出的操作菜单，右边是点了「翻译成中文」之后的结果框。浮窗真实宽度 360 pt，标注按 1× 逻辑像素。</p>
+    <p class="hint">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 8h9M9 4.5L12.5 8 9 11.5"/></svg>
+      每个浮窗里的按钮都能点，点一下会切到结果态，点「完成」切回来
+    </p>
+  </header>
+
+  <main>
+
+    <!-- ================= 方案 A ================= -->
+    <section class="plan">
+      <div class="plan-head">
+        <span class="badge rec">方案 A · 推荐</span>
+        <h2>胶囊网格</h2>
+        <p>四个动作排成 2×2 网格，每个按钮有边界、点击面积大。浮窗高度最矮，视线不用上下扫。</p>
+        <ul class="pros">
+          <li>按钮有实体感，一眼看出有几个动作</li>
+          <li>2×2 对齐，中文四个字长度刚好</li>
+          <li>高度约 152 pt，不遮挡选中内容</li>
+        </ul>
+      </div>
+      <div class="demos">
+
+        <figure class="demo">
+          <div class="panel" data-panel>
+            <div class="head">
+              <div class="head-text">
+                <p class="src">At E*TRADE, we make it easy to trade stocks, bonds, ETFs, mutual funds, and more. Watch our p…</p>
+                <p class="model">google/gemini-3.5-flash-lite</p>
+              </div>
+              <button class="close" aria-label="关闭">
+                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>
+              </button>
+            </div>
+            <div class="state-menu">
+              <div class="grid2">
+                <button class="act" data-action="翻译成中文">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c1.9 2.1 1.9 9.1 0 11.2M8 2.4c-1.9 2.1-1.9 9.1 0 11.2"/></svg>
+                  <span>翻译成中文</span>
+                </button>
+                <button class="act" data-action="优化表达">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/><path d="M11.6 9.4l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/></svg>
+                  <span>优化表达</span>
+                </button>
+                <button class="act" data-action="总结要点">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><path d="M6.2 4.2h7.2M6.2 8h7.2M6.2 11.8h7.2"/><circle cx="3" cy="4.2" r="1" fill="currentColor" stroke="none"/><circle cx="3" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="3" cy="11.8" r="1" fill="currentColor" stroke="none"/></svg>
+                  <span>总结要点</span>
+                </button>
+                <button class="act" data-action="翻译成英文">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 12.4l3.1-8.4 3.1 8.4M3.9 9.6h3.6"/><path d="M11.4 12.4V7.2M11.4 7.2c1.9 0 2.7.8 2.7 2.2s-.8 2.2-2.7 2.2"/></svg>
+                  <span>翻译成英文</span>
+                </button>
+              </div>
+            </div>
+            <div class="state-result">
+              <span class="pill">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/></svg>
+                <span class="result-title">翻译成中文</span>
+              </span>
+              <div class="result-body">在 E*TRADE，我们让股票、债券、ETF、共同基金等的交易变得轻松简单。观看我们的演示。</div>
+              <div class="foot">
+                <button class="btn-primary">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V4a1.5 1.5 0 00-1.5-1.5H4A1.5 1.5 0 002.5 4v5A1.5 1.5 0 004 10.5h1.5"/></svg>
+                  复制
+                </button>
+                <span class="spacer"></span>
+                <button class="btn-ghost" data-close>完成</button>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>① 操作菜单</b> · 选完文字后弹出</figcaption>
+        </figure>
+
+        <figure class="demo">
+          <div class="panel" data-panel data-state="result">
+            <div class="head">
+              <div class="head-text">
+                <p class="src">At E*TRADE, we make it easy to trade stocks, bonds, ETFs, mutual funds, and more. Watch our p…</p>
+                <p class="model">google/gemini-3.5-flash-lite</p>
+              </div>
+              <button class="close" aria-label="关闭">
+                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>
+              </button>
+            </div>
+            <div class="state-menu">
+              <div class="grid2">
+                <button class="act" data-action="翻译成中文"><span>翻译成中文</span></button>
+                <button class="act" data-action="优化表达"><span>优化表达</span></button>
+              </div>
+            </div>
+            <div class="state-result">
+              <span class="pill">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/></svg>
+                <span class="result-title">翻译成中文</span>
+              </span>
+              <div class="result-body">在 E*TRADE，我们让股票、债券、ETF、共同基金等的交易变得轻松简单。观看我们的演示。</div>
+              <div class="foot">
+                <button class="btn-primary">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V4a1.5 1.5 0 00-1.5-1.5H4A1.5 1.5 0 002.5 4v5A1.5 1.5 0 004 10.5h1.5"/></svg>
+                  复制
+                </button>
+                <span class="spacer"></span>
+                <button class="btn-ghost" data-close>完成</button>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>② 结果</b> · 动作徽章 + 浅底结果卡</figcaption>
+        </figure>
+
+      </div>
+    </section>
+
+    <!-- ================= 方案 B ================= -->
+    <section class="plan">
+      <div class="plan-head">
+        <span class="badge">方案 B</span>
+        <h2>列表行 + 快捷键</h2>
+        <p>每个动作一行，右侧带 ⌘1–⌘4 提示。信息最完整，可以用键盘直接触发，适合高频用户。</p>
+        <ul class="pros">
+          <li>行高宽松，扫读顺序自然</li>
+          <li>支持键盘快捷键，手不离键盘</li>
+          <li>浮窗更高，约 196 pt</li>
+        </ul>
+      </div>
+      <div class="demos">
+
+        <figure class="demo">
+          <div class="panel" data-panel>
+            <div class="head">
+              <div class="head-text">
+                <p class="src">At E*TRADE, we make it easy to trade stocks, bonds, ETFs, mutual funds, and more. Watch our p…</p>
+                <p class="model">google/gemini-3.5-flash-lite</p>
+              </div>
+              <button class="close" aria-label="关闭">
+                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>
+              </button>
+            </div>
+            <div class="state-menu">
+              <div class="list">
+                <button class="row" data-action="翻译成中文">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c1.9 2.1 1.9 9.1 0 11.2M8 2.4c-1.9 2.1-1.9 9.1 0 11.2"/></svg>
+                  <span>翻译成中文</span>
+                  <span class="kbd">⌘1</span>
+                </button>
+                <button class="row" data-action="优化表达">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/><path d="M11.6 9.4l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/></svg>
+                  <span>优化表达</span>
+                  <span class="kbd">⌘2</span>
+                </button>
+                <button class="row" data-action="总结要点">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><path d="M6.2 4.2h7.2M6.2 8h7.2M6.2 11.8h7.2"/><circle cx="3" cy="4.2" r="1" fill="currentColor" stroke="none"/><circle cx="3" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="3" cy="11.8" r="1" fill="currentColor" stroke="none"/></svg>
+                  <span>总结要点</span>
+                  <span class="kbd">⌘3</span>
+                </button>
+                <button class="row" data-action="翻译成英文">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 12.4l3.1-8.4 3.1 8.4M3.9 9.6h3.6"/><path d="M11.4 12.4V7.2M11.4 7.2c1.9 0 2.7.8 2.7 2.2s-.8 2.2-2.7 2.2"/></svg>
+                  <span>翻译成英文</span>
+                  <span class="kbd">⌘4</span>
+                </button>
+              </div>
+            </div>
+            <div class="state-result">
+              <span class="label">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/></svg>
+                <span class="result-title">翻译成中文</span>
+              </span>
+              <div class="result-quote">在 E*TRADE，我们让股票、债券、ETF、共同基金等的交易变得轻松简单。观看我们的演示。</div>
+              <div class="foot">
+                <button class="btn-primary">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V4a1.5 1.5 0 00-1.5-1.5H4A1.5 1.5 0 002.5 4v5A1.5 1.5 0 004 10.5h1.5"/></svg>
+                  复制
+                </button>
+                <span class="spacer"></span>
+                <button class="btn-ghost" data-close>完成</button>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>① 操作菜单</b> · 每行一个动作 + 快捷键</figcaption>
+        </figure>
+
+        <figure class="demo">
+          <div class="panel" data-panel data-state="result">
+            <div class="head">
+              <div class="head-text">
+                <p class="src">At E*TRADE, we make it easy to trade stocks, bonds, ETFs, mutual funds, and more. Watch our p…</p>
+                <p class="model">google/gemini-3.5-flash-lite</p>
+              </div>
+              <button class="close" aria-label="关闭">
+                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>
+              </button>
+            </div>
+            <div class="state-menu">
+              <div class="list">
+                <button class="row" data-action="翻译成中文"><span>翻译成中文</span></button>
+              </div>
+            </div>
+            <div class="state-result">
+              <span class="label">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/></svg>
+                <span class="result-title">翻译成中文</span>
+              </span>
+              <div class="result-quote">在 E*TRADE，我们让股票、债券、ETF、共同基金等的交易变得轻松简单。观看我们的演示。</div>
+              <div class="foot">
+                <button class="btn-primary">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V4a1.5 1.5 0 00-1.5-1.5H4A1.5 1.5 0 002.5 4v5A1.5 1.5 0 004 10.5h1.5"/></svg>
+                  复制
+                </button>
+                <span class="spacer"></span>
+                <button class="btn-ghost" data-close>完成</button>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>② 结果</b> · 左侧竖线引用样式</figcaption>
+        </figure>
+
+      </div>
+    </section>
+
+    <!-- ================= 方案 C ================= -->
+    <section class="plan">
+      <div class="plan-head">
+        <span class="badge">方案 C</span>
+        <h2>轻量 chips</h2>
+        <p>去掉按钮底色，只有图标和文字，hover 才浮出浅底。最安静，几乎不打断阅读。</p>
+        <ul class="pros">
+          <li>视觉重量最轻，接近系统原生菜单</li>
+          <li>宽度利用率高，一行放得下</li>
+          <li>可发现性弱一些，需要图标表意清楚</li>
+        </ul>
+      </div>
+      <div class="demos">
+
+        <figure class="demo">
+          <div class="panel" data-panel>
+            <div class="head">
+              <div class="head-text">
+                <p class="src">At E*TRADE, we make it easy to trade stocks, bonds, ETFs, mutual funds, and more. Watch our p…</p>
+                <p class="model">google/gemini-3.5-flash-lite</p>
+              </div>
+              <button class="close" aria-label="关闭">
+                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>
+              </button>
+            </div>
+            <div class="state-menu">
+              <div class="chips">
+                <button class="chip" data-action="翻译成中文">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c1.9 2.1 1.9 9.1 0 11.2M8 2.4c-1.9 2.1-1.9 9.1 0 11.2"/></svg>
+                  翻译成中文
+                </button>
+                <button class="chip" data-action="优化表达">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/></svg>
+                  优化表达
+                </button>
+                <button class="chip" data-action="总结要点">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><path d="M6.2 4.2h7.2M6.2 8h7.2M6.2 11.8h7.2"/><circle cx="3" cy="4.2" r="1" fill="currentColor" stroke="none"/><circle cx="3" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="3" cy="11.8" r="1" fill="currentColor" stroke="none"/></svg>
+                  总结要点
+                </button>
+                <button class="chip" data-action="翻译成英文">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 12.4l3.1-8.4 3.1 8.4M3.9 9.6h3.6"/></svg>
+                  翻译成英文
+                </button>
+              </div>
+            </div>
+            <div class="state-result">
+              <span class="label">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/></svg>
+                <span class="result-title">翻译成中文</span>
+              </span>
+              <div class="result-plain">在 E*TRADE，我们让股票、债券、ETF、共同基金等的交易变得轻松简单。观看我们的演示。</div>
+              <div class="foot">
+                <button class="btn-primary">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V4a1.5 1.5 0 00-1.5-1.5H4A1.5 1.5 0 002.5 4v5A1.5 1.5 0 004 10.5h1.5"/></svg>
+                  复制
+                </button>
+                <span class="spacer"></span>
+                <button class="btn-ghost" data-close>完成</button>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>① 操作菜单</b> · 无底色，hover 浮出</figcaption>
+        </figure>
+
+        <figure class="demo">
+          <div class="panel" data-panel data-state="result">
+            <div class="head">
+              <div class="head-text">
+                <p class="src">At E*TRADE, we make it easy to trade stocks, bonds, ETFs, mutual funds, and more. Watch our p…</p>
+                <p class="model">google/gemini-3.5-flash-lite</p>
+              </div>
+              <button class="close" aria-label="关闭">
+                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>
+              </button>
+            </div>
+            <div class="state-menu">
+              <div class="chips">
+                <button class="chip" data-action="翻译成中文">翻译成中文</button>
+              </div>
+            </div>
+            <div class="state-result">
+              <span class="label">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/></svg>
+                <span class="result-title">翻译成中文</span>
+              </span>
+              <div class="result-plain">在 E*TRADE，我们让股票、债券、ETF、共同基金等的交易变得轻松简单。观看我们的演示。</div>
+              <div class="foot">
+                <button class="btn-primary">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V4a1.5 1.5 0 00-1.5-1.5H4A1.5 1.5 0 002.5 4v5A1.5 1.5 0 004 10.5h1.5"/></svg>
+                  复制
+                </button>
+                <span class="spacer"></span>
+                <button class="btn-ghost" data-close>完成</button>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>② 结果</b> · 无卡片，分隔线切分</figcaption>
+        </figure>
+
+      </div>
+    </section>
+
+    <!-- ================= 深色模式 ================= -->
+    <section class="plan">
+      <div class="plan-head">
+        <span class="badge">跟随系统</span>
+        <h2>深色模式</h2>
+        <p>以方案 A 为例。浮窗背景换成系统深灰，结果卡改为 6.5% 白，文字层级保持同样的对比关系。</p>
+      </div>
+      <div class="demos dark-stage">
+        <figure class="demo">
+          <div class="panel dark" data-panel>
+            <div class="head">
+              <div class="head-text">
+                <p class="src">At E*TRADE, we make it easy to trade stocks, bonds, ETFs, mutual funds, and more. Watch our p…</p>
+                <p class="model">google/gemini-3.5-flash-lite</p>
+              </div>
+              <button class="close" aria-label="关闭">
+                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>
+              </button>
+            </div>
+            <div class="state-menu">
+              <div class="grid2">
+                <button class="act" data-action="翻译成中文">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c1.9 2.1 1.9 9.1 0 11.2M8 2.4c-1.9 2.1-1.9 9.1 0 11.2"/></svg>
+                  <span>翻译成中文</span>
+                </button>
+                <button class="act" data-action="优化表达">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/><path d="M11.6 9.4l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/></svg>
+                  <span>优化表达</span>
+                </button>
+                <button class="act" data-action="总结要点">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><path d="M6.2 4.2h7.2M6.2 8h7.2M6.2 11.8h7.2"/><circle cx="3" cy="4.2" r="1" fill="currentColor" stroke="none"/><circle cx="3" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="3" cy="11.8" r="1" fill="currentColor" stroke="none"/></svg>
+                  <span>总结要点</span>
+                </button>
+                <button class="act" data-action="翻译成英文">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 12.4l3.1-8.4 3.1 8.4M3.9 9.6h3.6"/><path d="M11.4 12.4V7.2M11.4 7.2c1.9 0 2.7.8 2.7 2.2s-.8 2.2-2.7 2.2"/></svg>
+                  <span>翻译成英文</span>
+                </button>
+              </div>
+            </div>
+            <div class="state-result">
+              <span class="pill">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/></svg>
+                <span class="result-title">翻译成中文</span>
+              </span>
+              <div class="result-body">在 E*TRADE，我们让股票、债券、ETF、共同基金等的交易变得轻松简单。观看我们的演示。</div>
+              <div class="foot">
+                <button class="btn-primary">复制</button>
+                <span class="spacer"></span>
+                <button class="btn-ghost" data-close>完成</button>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>① 操作菜单</b> · 深色</figcaption>
+        </figure>
+
+        <figure class="demo">
+          <div class="panel dark" data-panel data-state="result">
+            <div class="head">
+              <div class="head-text">
+                <p class="src">At E*TRADE, we make it easy to trade stocks, bonds, ETFs, mutual funds, and more. Watch our p…</p>
+                <p class="model">google/gemini-3.5-flash-lite</p>
+              </div>
+              <button class="close" aria-label="关闭">
+                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>
+              </button>
+            </div>
+            <div class="state-menu">
+              <div class="grid2">
+                <button class="act" data-action="翻译成中文"><span>翻译成中文</span></button>
+              </div>
+            </div>
+            <div class="state-result">
+              <span class="pill">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2.6l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/></svg>
+                <span class="result-title">翻译成中文</span>
+              </span>
+              <div class="result-body">在 E*TRADE，我们让股票、债券、ETF、共同基金等的交易变得轻松简单。观看我们的演示。</div>
+              <div class="foot">
+                <button class="btn-primary">复制</button>
+                <span class="spacer"></span>
+                <button class="btn-ghost" data-close>完成</button>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>② 结果</b> · 深色</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ================= 规范 ================= -->
+    <section class="spec">
+      <h2>设计规范</h2>
+      <p>落地成 SwiftUI 时按这张表取值，三种方案共用同一套 token，只换按钮容器。</p>
+      <table>
+        <thead>
+          <tr><th scope="col">项</th><th scope="col">取值</th><th scope="col">说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>浮窗宽度</td><td><code>360 pt</code></td><td>固定宽度，高度按内容自适应，上限 560 pt</td></tr>
+          <tr><td>内边距</td><td><code>14 pt</code></td><td>四边统一，圆角 14 pt</td></tr>
+          <tr><td>原文预览</td><td><code>12 pt</code> · 次级灰 · 2 行截断</td><td>尾部省略号，让用户确认选对了内容</td></tr>
+          <tr><td>模型名</td><td><code>10 pt</code> · 三级灰</td><td>视觉权重最低，仅作状态提示</td></tr>
+          <tr><td>动作按钮</td><td><code>12.5 pt</code> · 圆角 8 pt · 内距 8×10</td><td>图标 13 pt 主色，文字单行不换行</td></tr>
+          <tr><td>动作徽章</td><td><code>11.5 pt Semibold</code> · 胶囊</td><td>主色 10% 底 + 主色字，标明这次做了什么</td></tr>
+          <tr><td>结果正文</td><td><code>13 pt</code> · 行高 1.6</td><td>中英混排时更透气，长文本才启用滚动</td></tr>
+          <tr><td>结果卡底色</td><td><span class="swatch" style="background:#f4f4f5"></span><code>rgba(0,0,0,0.04)</code></td><td>深色模式换成 <code>rgba(255,255,255,0.065)</code></td></tr>
+          <tr><td>主色</td><td><span class="swatch" style="background:#0a84ff"></span><code>#0A84FF</code></td><td>对应 SwiftUI <code>.tint</code>，跟随系统强调色</td></tr>
+          <tr><td>正文色</td><td><span class="swatch" style="background:#1d1d1f"></span><code>#1D1D1F</code></td><td>深色模式 <code>#F5F5F7</code></td></tr>
+          <tr><td>浮窗阴影</td><td><code>0 22 48 -14 / 60%</code></td><td>大扩散、低透明，模拟系统浮层投影</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      NovaBar · 划词快捷操作面板视觉稿 · 尺寸按 1× 逻辑像素标注，可直接映射到 SwiftUI 的 pt
+    </footer>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  var panels = document.querySelectorAll('[data-panel]');
+
+  Array.prototype.forEach.call(panels, function (panel) {
+    panel.addEventListener('click', function (event) {
+      var trigger = event.target.closest('[data-action]');
+      if (trigger) {
+        var title = panel.querySelector('.result-title');
+        if (title) {
+          title.textContent = trigger.getAttribute('data-action');
+        }
+        panel.setAttribute('data-state', 'result');
+        return;
+      }
+
+      if (event.target.closest('[data-close]')) {
+        panel.setAttribute('data-state', 'menu');
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

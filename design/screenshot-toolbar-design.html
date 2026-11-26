@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaBar 截图工具条 · 排版与设计</title>
+<style>
+  :root{
+    --bg:#F5F5F7;
+    --card:#FFFFFF;
+    --text:#1D1D1F;
+    --text2:#6E6E73;
+    --text3:#AEAEB2;
+    --line:rgba(0,0,0,.08);
+    --accent:#0A84FF;
+    --tb-bg:rgba(30,30,32,.97);
+    --tb-hover:rgba(255,255,255,.10);
+    --tb-sep:rgba(255,255,255,.14);
+    --tb-icon:rgba(255,255,255,.82);
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC",sans-serif;
+    font-size:14px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:56px 32px 96px}
+  @media (max-width:720px){ .wrap{padding:32px 18px 64px} }
+
+  /* ---------- 页头 ---------- */
+  .head{margin-bottom:40px}
+  .kicker{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:14px;
+  }
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  h1{font-size:30px;line-height:1.25;letter-spacing:-.6px;margin:0 0 12px;font-weight:700}
+  .lede{font-size:15px;color:var(--text2);margin:0;max-width:640px}
+
+  /* ---------- 通用区块 ---------- */
+  section{margin-top:52px}
+  h2{font-size:19px;letter-spacing:-.3px;margin:0 0 6px;font-weight:650;display:flex;align-items:baseline;gap:10px}
+  h2 .tag{
+    font-size:11px;font-weight:600;letter-spacing:.02em;
+    padding:2px 7px;border-radius:5px;background:rgba(10,132,255,.12);color:#0A6FD8;
+  }
+  h2 .tag.gray{background:rgba(0,0,0,.06);color:var(--text2)}
+  .sub{color:var(--text2);font-size:13.5px;margin:0 0 22px;max-width:700px}
+
+  /* ---------- 诊断 ---------- */
+  .diag{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .diag-item{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+  }
+  .diag-item .n{
+    font-size:11px;font-weight:700;color:#DC2626;letter-spacing:.06em;margin-bottom:6px;
+  }
+  .diag-item h3{font-size:14px;margin:0 0 4px;font-weight:600}
+  .diag-item p{margin:0;font-size:13px;color:var(--text2);line-height:1.55}
+
+  /* ---------- 模拟屏幕 ---------- */
+  .stage{
+    position:relative;height:330px;border-radius:14px;overflow:hidden;
+    background:
+      radial-gradient(680px 420px at 12% 18%, #2E4A7D 0%, transparent 62%),
+      radial-gradient(560px 400px at 88% 82%, #6B3F7A 0%, transparent 58%),
+      radial-gradient(420px 320px at 62% 12%, #1F6B6B 0%, transparent 60%),
+      linear-gradient(160deg,#141821 0%,#0E1118 100%);
+    box-shadow:0 1px 3px rgba(0,0,0,.14),0 12px 36px rgba(0,0,0,.10);
+    margin-bottom:18px;
+  }
+  .stage::after{
+    content:"";position:absolute;inset:0;
+    background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+    background-size:44px 44px;pointer-events:none;
+  }
+  .fake-win{
+    position:absolute;border-radius:8px;background:rgba(255,255,255,.055);
+    border:.5px solid rgba(255,255,255,.10);backdrop-filter:blur(2px);
+  }
+  .fake-win .bar{height:22px;border-bottom:.5px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:4px;padding:0 8px}
+  .fake-win .bar i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22);display:block}
+
+  /* 选区 */
+  .selection{
+    position:absolute;border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 0 0 9999px rgba(0,0,0,.42);
+  }
+  .handle{
+    position:absolute;width:7px;height:7px;background:#fff;border-radius:1.5px;
+    box-shadow:0 0 0 .5px rgba(0,0,0,.28);
+  }
+  .handle.tl{left:-4px;top:-4px}
+  .handle.tr{right:-4px;top:-4px}
+  .handle.bl{left:-4px;bottom:-4px}
+  .handle.br{right:-4px;bottom:-4px}
+  .handle.tm{left:calc(50% - 3.5px);top:-4px}
+  .handle.bm{left:calc(50% - 3.5px);bottom:-4px}
+  .handle.lm{left:-4px;top:calc(50% - 3.5px)}
+  .handle.rm{right:-4px;top:calc(50% - 3.5px)}
+  .dim{
+    position:absolute;left:50%;top:-26px;transform:translateX(-50%);
+    background:rgba(20,20,22,.92);color:#fff;font-size:11px;font-weight:500;
+    padding:2px 8px;border-radius:5px;white-space:nowrap;
+    font-variant-numeric:tabular-nums;letter-spacing:.01em;
+  }
+
+  /* ---------- 工具条本体 ---------- */
+  .tb-zone{
+    position:absolute;left:50%;transform:translateX(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+  }
+  .toolbar{
+    display:inline-flex;align-items:center;gap:1px;
+    padding:4px;border-radius:10px;
+    background:var(--tb-bg);
+    box-shadow:0 8px 28px rgba(0,0,0,.34),0 0 0 .5px rgba(255,255,255,.11) inset;
+    white-space:nowrap;
+  }
+  .tool{
+    width:30px;height:28px;border-radius:6px;
+    display:grid;place-items:center;
+    color:var(--tb-icon);
+    transition:background .12s ease,color .12s ease;
+    cursor:pointer;user-select:none;
+    border:none;background:transparent;padding:0;
+  }
+  .tool:hover{background:var(--tb-hover);color:#fff}
+  .tool:active{transform:scale(.94)}
+  .tool.active{background:var(--accent);color:#fff}
+  .tool.active:hover{background:#0A7AE8}
+  .tool.disabled{opacity:.32;cursor:default;pointer-events:none}
+  .tool svg{width:17px;height:17px;display:block}
+
+  .sep{width:1px;height:17px;background:var(--tb-sep);margin:0 4px;flex:none}
+
+  .btn{
+    height:24px;padding:0 10px;border-radius:6px;
+    font-size:12px;font-weight:500;line-height:1;
+    color:rgba(255,255,255,.84);background:transparent;border:none;
+    cursor:pointer;transition:background .12s ease,color .12s ease;
+    white-space:nowrap;display:inline-flex;align-items:center;gap:5px;
+  }
+  .btn:hover{background:var(--tb-hover);color:#fff}
+  .btn.primary{background:var(--accent);color:#fff;padding:0 12px}
+  .btn.primary:hover{background:#0A7AE8}
+  .btn.primary:active{background:#0974DB}
+  .btn svg{width:13px;height:13px}
+
+  /* 属性条 */
+  .props{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:5px 9px;border-radius:9px;
+    background:var(--tb-bg);
+    box-shadow:0 8px 28px rgba(0,0,0,.34),0 0 0 .5px rgba(255,255,255,.11) inset;
+    transition:opacity .16s ease,transform .16s ease;
+  }
+  .props[hidden]{display:none}
+  .dot{
+    width:14px;height:14px;border-radius:50%;border:none;padding:0;
+    cursor:pointer;transition:transform .12s ease;
+    flex:none;
+  }
+  .dot:hover{transform:scale(1.18)}
+  .dot.active{box-shadow:0 0 0 2px #1E1E20,0 0 0 3.5px #fff}
+  .widths{display:flex;align-items:center;gap:3px}
+  .wbtn{
+    width:24px;height:22px;border-radius:5px;border:none;background:transparent;
+    display:grid;place-items:center;cursor:pointer;
+    transition:background .12s ease;
+  }
+  .wbtn:hover{background:var(--tb-hover)}
+  .wbtn.active{background:rgba(255,255,255,.16)}
+  .wbtn i{display:block;border-radius:50%;background:rgba(255,255,255,.88)}
+
+  /* ---------- 说明块 ---------- */
+  .note{
+    display:flex;gap:12px;align-items:flex-start;
+    background:rgba(10,132,255,.055);
+    border:1px solid rgba(10,132,255,.16);
+    border-radius:10px;padding:14px 16px;margin-top:18px;
+    font-size:13px;color:#1D3A5C;line-height:1.6;
+  }
+  .note svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--accent)}
+  .note strong{font-weight:650}
+
+  .note.plain{
+    background:#FFF;border:1px solid var(--line);color:var(--text2);
+  }
+  .note.plain strong{color:var(--text)}
+
+  /* ---------- 对比表 ---------- */
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:1px solid var(--line);background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:620px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:600;font-size:12px;color:var(--text2);background:#FAFAFB;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td strong{font-weight:600}
+  .ok{color:#1B8A3A;font-weight:600}
+  .warn{color:#B45309;font-weight:600}
+
+  /* ---------- 规范表 ---------- */
+  .spec td:first-child{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;color:#0A6FD8;white-space:nowrap}
+  .spec td:nth-child(2){color:var(--text2);white-space:nowrap}
+  .spec td:last-child{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;color:var(--text)}
+
+  /* ---------- 状态展示 ---------- */
+  .states{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:18px}
+  .state{
+    background:#1E1E20;border-radius:10px;padding:16px 12px;
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+    box-shadow:0 1px 3px rgba(0,0,0,.2);
+  }
+  .state .lbl{font-size:11.5px;color:rgba(255,255,255,.55);letter-spacing:.02em}
+  .state .demo{display:flex;align-items:center;gap:6px}
+
+  /* ---------- 光标 ---------- */
+  .cursors{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:18px}
+  .cursor-item{
+    background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;
+    display:flex;gap:12px;align-items:flex-start;
+  }
+  .cursor-icon{
+    width:34px;height:34px;border-radius:8px;background:#F0F0F3;flex:none;
+    display:grid;place-items:center;color:#3A3A3C;
+  }
+  .cursor-icon svg{width:18px;height:18px}
+  .cursor-item h4{margin:0 0 2px;font-size:13px;font-weight:600}
+  .cursor-item p{margin:0;font-size:12.5px;color:var(--text2);line-height:1.5}
+  .cursor-item code{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:11.5px;background:rgba(0,0,0,.055);padding:1px 5px;border-radius:4px}
+
+  /* ---------- 页脚 ---------- */
+  footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);color:var(--text3);font-size:12.5px}
+
+  /* ---------- 打印 ---------- */
+  @media print{
+    body{background:#fff}
+    .wrap{max-width:none;padding:0}
+    .stage{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+    section{break-inside:avoid}
+    .tool,.btn,.dot,.wbtn{cursor:auto}
+  }
+</style>
+</head>
+<body>
+
+<!-- SVG 图标库 -->
+<svg width="0" height="0" viewBox="0 0 24 24" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5.5 3.5l13 7.6-5.8 1.5-2.4 5.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-6.5M19 5v6.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><path d="M4 20c1.6-.4 2.4-1 2.9-2.4.5-1.5-.6-2.8-2-2.6-1 .1-1.6.8-1.9 1.6-.3.9-1 .6-1 .6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 15.2L17.6 6a1.9 1.9 0 012.7 2.7l-9.2 9.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 5.5h14M12 5.5V19M9 19h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-mosaic" viewBox="0 0 24 24"><rect x="4" y="4" width="6.4" height="6.4" rx="1" fill="currentColor"/><rect x="13.6" y="4" width="6.4" height="6.4" rx="1" fill="currentColor" opacity=".45"/><rect x="4" y="13.6" width="6.4" height="6.4" rx="1" fill="currentColor" opacity=".45"/><rect x="13.6" y="13.6" width="6.4" height="6.4" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9.5 14.5L4.5 9.5l5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 9.5h9a5.5 5.5 0 010 11H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.5 5.5a2 2 0 00-2-2h-7a2 2 0 00-2 2v7a2 2 0 002 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4-4m4 4l4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 17v1.5a1.5 1.5 0 001.5 1.5h12a1.5 1.5 0 001.5-1.5V17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v6M12 7.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-arrowcursor" viewBox="0 0 24 24"><path d="M5.5 3.5l13 7.6-5.8 1.5-2.4 5.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 11V5.8a1.6 1.6 0 013.2 0V11m0-1.2a1.6 1.6 0 013.2 0V12m0-.8a1.6 1.6 0 013.2 0v4.2c0 2.9-2.3 5.2-5.2 5.2h-1.6c-1.7 0-3.2-.8-4.2-2.1L5 15.4a1.6 1.6 0 012.3-2.2L9 15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-resize" viewBox="0 0 24 24"><path d="M8 8l-3.5 3.5M8 8l3.5 3.5M16 16l-3.5-3.5M16 16l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.5 11.5L12 4M12 4h4.5M12 4v4.5M19.5 12.5L12 20M12 20H7.5M12 20v-4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".5"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+  <header class="head">
+    <div class="kicker">NovaBar · 截图工具条</div>
+    <h1>截图完成后的工具条排版</h1>
+    <p class="lede">针对你反馈的「有点丑」和「按上去变成箭头」，重新做了一版工具条排版。下面三个方案都可以直接点击体验，看完告诉我选哪个，我再落到 SwiftUI。</p>
+  </header>
+
+  <!-- 诊断 -->
+  <section>
+    <h2>当前实现的问题</h2>
+    <p class="sub">先说清楚丑在哪，避免新方案重蹈覆辙。</p>
+    <div class="diag">
+      <div class="diag-item">
+        <div class="n">问题 01</div>
+        <h3>按钮之间没有呼吸感</h3>
+        <p>5 个工具 + 撤销 + 3 个操作挤在一排，间距靠固定 gap 硬撑，视觉上像一堆图标堆在一起，没有分组。</p>
+      </div>
+      <div class="diag-item">
+        <div class="n">问题 02</div>
+        <h3>选中态太重、太散</h3>
+        <p>选中用整块浅白底，和 hover 几乎分不清；8 个色块平铺在第二排，占空间又没有层级，看起来像调色盘。</p>
+      </div>
+      <div class="diag-item">
+        <div class="n">问题 03</div>
+        <h3>按钮被系统渲染成箭头</h3>
+        <p>用的是原生 <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px;background:rgba(0,0,0,.05);padding:1px 4px;border-radius:3px">NSButton</code>，系统会给它加边框、焦点环、点击反馈，图标在按下时会变形。要全部换成自绘按钮。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 方案 A -->
+  <section>
+    <h2>方案 A · 主条 + 联动属性条 <span class="tag">推荐</span></h2>
+    <p class="sub">主工具条只放 5 个工具 + 撤销 + 操作，颜色和线宽收进属性条——只有选中标注工具时才出现。点下面工具试试。</p>
+
+    <div class="stage" id="stageA">
+      <div class="fake-win" style="left:26px;top:26px;width:300px;height:170px"><div class="bar"><i></i><i></i><i></i></div></div>
+      <div class="fake-win" style="right:30px;top:60px;width:260px;height:200px"><div class="bar"><i></i><i></i><i></i></div></div>
+
+      <div class="selection" style="left:150px;top:60px;width:420px;height:200px">
+        <span class="dim">420 × 200</span>
+        <span class="handle tl"></span><span class="handle tr"></span>
+        <span class="handle bl"></span><span class="handle br"></span>
+        <span class="handle tm"></span><span class="handle bm"></span>
+        <span class="handle lm"></span><span class="handle rm"></span>
+      </div>
+
+      <div class="tb-zone" style="top:274px">
+        <div class="toolbar" data-toolbar="A">
+          <button class="tool active" data-tool="select" title="选择 / 调整选区"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cursor"/></svg></button>
+          <span class="sep"></span>
+          <button class="tool" data-tool="rect" title="矩形"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rect"/></svg></button>
+          <button class="tool" data-tool="arrow" title="箭头"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <button class="tool" data-tool="brush" title="画笔"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-brush"/></svg></button>
+          <button class="tool" data-tool="text" title="文字"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-text"/></svg></button>
+          <button class="tool" data-tool="mosaic" title="马赛克"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mosaic"/></svg></button>
+          <span class="sep"></span>
+          <button class="tool" data-undo title="撤销"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-undo"/></svg></button>
+          <span class="sep"></span>
+          <button class="btn" title="取消 (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg>取消</button>
+          <button class="btn" title="保存到文件"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-save"/></svg>保存</button>
+          <button class="btn primary" title="复制到剪贴板 (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>复制</button>
+        </div>
+
+        <div class="props" data-props="A" hidden>
+          <button class="dot active" style="background:#FF3B30" aria-label="红色"></button>
+          <button class="dot" style="background:#FF9500" aria-label="橙色"></button>
+          <button class="dot" style="background:#FFCC00" aria-label="黄色"></button>
+          <button class="dot" style="background:#34C759" aria-label="绿色"></button>
+          <button class="dot" style="background:#0A84FF" aria-label="蓝色"></button>
+          <button class="dot" style="background:#AF52DE" aria-label="紫色"></button>
+          <button class="dot" style="background:#FFFFFF" aria-label="白色"></button>
+          <button class="dot" style="background:#1C1C1E" aria-label="黑色"></button>
+          <span class="sep"></span>
+          <div class="widths">
+            <button class="wbtn" aria-label="细"><i style="width:3px;height:3px"></i></button>
+            <button class="wbtn active" aria-label="中"><i style="width:6px;height:6px"></i></button>
+            <button class="wbtn" aria-label="粗"><i style="width:9px;height:9px"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><strong>为什么推荐：</strong>主条固定 6 个图标 + 3 个操作，宽度约 400pt，任何选区宽度都放得下。颜色和线宽只在需要时出现，不占常驻空间。工具分成三组（选择 / 标注 / 撤销），用分隔线隔开，视觉上不再是"一堆图标"。</div>
+    </div>
+  </section>
+
+  <!-- 方案 B -->
+  <section>
+    <h2>方案 B · 固定双排 <span class="tag gray">备选</span></h2>
+    <p class="sub">上排工具 + 操作，下排颜色常驻。好处是切工具不用等属性条展开，坏处是常驻占两排高度。</p>
+
+    <div class="stage" id="stageB">
+      <div class="fake-win" style="left:26px;top:26px;width:300px;height:170px"><div class="bar"><i></i><i></i><i></i></div></div>
+      <div class="fake-win" style="right:30px;top:60px;width:260px;height:200px"><div class="bar"><i></i><i></i><i></i></div></div>
+
+      <div class="selection" style="left:150px;top:48px;width:420px;height:190px">
+        <span class="dim">420 × 190</span>
+        <span class="handle tl"></span><span class="handle tr"></span>
+        <span class="handle bl"></span><span class="handle br"></span>
+        <span class="handle tm"></span><span class="handle bm"></span>
+        <span class="handle lm"></span><span class="handle rm"></span>
+      </div>
+
+      <div class="tb-zone" style="top:250px">
+        <div class="toolbar" data-toolbar="B">
+          <button class="tool active" data-tool="select" title="选择 / 调整选区"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cursor"/></svg></button>
+          <span class="sep"></span>
+          <button class="tool" data-tool="rect" title="矩形"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rect"/></svg></button>
+          <button class="tool" data-tool="arrow" title="箭头"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <button class="tool" data-tool="brush" title="画笔"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-brush"/></svg></button>
+          <button class="tool" data-tool="text" title="文字"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-text"/></svg></button>
+          <button class="tool" data-tool="mosaic" title="马赛克"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mosaic"/></svg></button>
+          <span class="sep"></span>
+          <button class="tool" data-undo title="撤销"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-undo"/></svg></button>
+          <span class="sep"></span>
+          <button class="btn" title="取消"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x"/></svg>取消</button>
+          <button class="btn" title="保存"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-save"/></svg>保存</button>
+          <button class="btn primary" title="复制"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>复制</button>
+        </div>
+
+        <div class="props" data-props="B">
+          <button class="dot active" style="background:#FF3B30" aria-label="红色"></button>
+          <button class="dot" style="background:#FF9500" aria-label="橙色"></button>
+          <button class="dot" style="background:#FFCC00" aria-label="黄色"></button>
+          <button class="dot" style="background:#34C759" aria-label="绿色"></button>
+          <button class="dot" style="background:#0A84FF" aria-label="蓝色"></button>
+          <button class="dot" style="background:#AF52DE" aria-label="紫色"></button>
+          <button class="dot" style="background:#FFFFFF" aria-label="白色"></button>
+          <button class="dot" style="background:#1C1C1E" aria-label="黑色"></button>
+          <span class="sep"></span>
+          <div class="widths">
+            <button class="wbtn" aria-label="细"><i style="width:3px;height:3px"></i></button>
+            <button class="wbtn active" aria-label="中"><i style="width:6px;height:6px"></i></button>
+            <button class="wbtn" aria-label="粗"><i style="width:9px;height:9px"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note plain">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><strong>取舍：</strong>少一次点击，但工具条整体高 76pt，在小选区（比如只框一行字）上会盖住内容，也更容易被屏幕底边挤到。</div>
+    </div>
+  </section>
+
+  <!-- 方案 C -->
+  <section>
+    <h2>方案 C · 单排全展开 <span class="tag gray">最紧凑</span></h2>
+    <p class="sub">所有东西一排排开，高度只有 36pt。适合宽选区，窄选区会超出屏幕。</p>
+
+    <div class="stage" id="stageC">
+      <div class="fake-win" style="left:26px;top:26px;width:300px;height:170px"><div class="bar"><i></i><i></i><i></i></div></div>
+      <div class="fake-win" style="right:30px;top:60px;width:260px;height:200px"><div class="bar"><i></i><i></i><i></i></div></div>
+
+      <div class="selection" style="left:90px;top:62px;width:640px;height:190px">
+        <span class="dim">640 × 190</span>
+        <span class="handle tl"></span><span class="handle tr"></span>
+        <span class="handle bl"></span><span class="handle br"></span>
+        <span class="handle tm"></span><span class="handle bm"></span>
+        <span class="handle lm"></span><span class="handle rm"></span>
+      </div>
+
+      <div class="tb-zone" style="top:268px">
+        <div class="toolbar" data-toolbar="C">
+          <button class="tool" data-tool="rect" title="矩形"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rect"/></svg></button>
+          <button class="tool" data-tool="arrow" title="箭头"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <button class="tool" data-tool="brush" title="画笔"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-brush"/></svg></button>
+          <button class="tool" data-tool="text" title="文字"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-text"/></svg></button>
+          <button class="tool" data-tool="mosaic" title="马赛克"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mosaic"/></svg></button>
+          <span class="sep"></span>
+          <button class="dot active" style="background:#FF3B30" aria-label="红色"></button>
+          <button class="dot" style="background:#FF9500" aria-label="橙色"></button>
+          <button class="dot" style="background:#FFCC00" aria-label="黄色"></button>
+          <button class="dot" style="background:#34C759" aria-label="绿色"></button>
+          <button class="dot" style="background:#0A84FF" aria-label="蓝色"></button>
+          <button class="dot" style="background:#AF52DE" aria-label="紫色"></button>
+          <button class="dot" style="background:#FFFFFF" aria-label="白色"></button>
+          <button class="dot" style="background:#1C1C1E" aria-label="黑色"></button>
+          <span class="sep"></span>
+          <button class="tool" data-undo title="撤销"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-undo"/></svg></button>
+          <span class="sep"></span>
+          <button class="btn primary" title="复制"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>复制</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="note plain">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><strong>取舍：</strong>最省高度，但整条宽度接近 480pt，还省掉了「保存」和「取消」。我不建议用这个，除非你想让复制成为唯一出口。</div>
+    </div>
+  </section>
+
+  <!-- 对比 -->
+  <section>
+    <h2>三个方案对比</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>方案</th><th>常驻高度</th><th>常驻宽度</th><th>切工具手感</th><th>小选区占用</th><th>结论</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>A · 主条 + 属性条</strong></td>
+            <td>36pt（展开 74pt）</td>
+            <td>约 400pt</td>
+            <td class="ok">好，颜色随手可及</td>
+            <td class="ok">小</td>
+            <td class="ok">推荐</td>
+          </tr>
+          <tr>
+            <td><strong>B · 固定双排</strong></td>
+            <td>76pt</td>
+            <td>约 400pt</td>
+            <td class="ok">最好，零等待</td>
+            <td class="warn">大，易遮挡</td>
+            <td>备选</td>
+          </tr>
+          <tr>
+            <td><strong>C · 单排全展开</strong></td>
+            <td>36pt</td>
+            <td>约 480pt</td>
+            <td>中</td>
+            <td class="warn">窄屏会溢出</td>
+            <td>不建议</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 状态 -->
+  <section>
+    <h2>按钮状态规范</h2>
+    <p class="sub">三档状态必须肉眼可分。当前实现里 hover 和选中几乎一样，这是"看起来乱"的主要原因。</p>
+    <div class="states">
+      <div class="state">
+        <div class="demo">
+          <button class="tool" style="cursor:default"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rect"/></svg></button>
+        </div>
+        <span class="lbl">默认 · 图标 82% 白</span>
+      </div>
+      <div class="state">
+        <div class="demo">
+          <button class="tool" style="background:rgba(255,255,255,.10);color:#fff;cursor:default"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rect"/></svg></button>
+        </div>
+        <span class="lbl">Hover · 10% 白底</span>
+      </div>
+      <div class="state">
+        <div class="demo">
+          <button class="tool" style="background:#0A84FF;color:#fff;cursor:default"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rect"/></svg></button>
+        </div>
+        <span class="lbl">选中 · 主色底 + 白图标</span>
+      </div>
+      <div class="state">
+        <div class="demo">
+          <button class="tool" style="opacity:.32;cursor:default"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-undo"/></svg></button>
+        </div>
+        <span class="lbl">禁用 · 32% 不透明</span>
+      </div>
+    </div>
+
+    <div class="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><strong>关键改动：</strong>全部换成 <strong>无边框自绘按钮</strong>（SwiftUI 里用 <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px">.buttonStyle(.plain)</code> + 自定义 hover）。原生 <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px">NSButton</code> 会自带边框、焦点环、按下变形，就是你看到"变成箭头"的原因。</div>
+    </div>
+  </section>
+
+  <!-- 光标 -->
+  <section>
+    <h2>光标规范</h2>
+    <p class="sub">你说的"按上去变成箭头"，一部分也来自光标突然从十字变成箭头。按区域固定光标，不要跟着控件类型乱跳。</p>
+    <div class="cursors">
+      <div class="cursor-item">
+        <div class="cursor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-crosshair"/></svg></div>
+        <div><h4>选区 / 标注画布</h4><p><code>crosshair</code> 十字准星，明确"这里在画东西"</p></div>
+      </div>
+      <div class="cursor-item">
+        <div class="cursor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrowcursor"/></svg></div>
+        <div><h4>工具条按钮</h4><p><code>arrow</code> 标准指针。按钮上是箭头是正常的，但图标本身不应该变形</p></div>
+      </div>
+      <div class="cursor-item">
+        <div class="cursor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hand"/></svg></div>
+        <div><h4>选区内部拖动</h4><p><code>openHand</code> → 拖动时 <code>closedHand</code>，表示"整体搬移"</p></div>
+      </div>
+      <div class="cursor-item">
+        <div class="cursor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-resize"/></svg></div>
+        <div><h4>8 个调整手柄</h4><p>按方位用 <code>resizeLeftRight</code> / <code>resizeUpDown</code> / 对角，不要统一箭头</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 规范表 -->
+  <section>
+    <h2>尺寸与色值规范</h2>
+    <div class="table-wrap">
+      <table class="spec">
+        <thead><tr><th>项目</th><th>说明</th><th>值</th></tr></thead>
+        <tbody>
+          <tr><td>工具条圆角</td><td>整体外框</td><td>10pt</td></tr>
+          <tr><td>工具条内距</td><td>四周</td><td>4pt</td></tr>
+          <tr><td>工具条底色</td><td>不透明深灰</td><td>rgba(30,30,32,.97)</td></tr>
+          <tr><td>工具条阴影</td><td>外阴影 + 内描边</td><td>0 8 28 / rgba(0,0,0,.34)</td></tr>
+          <tr><td>图标按钮尺寸</td><td>宽 × 高</td><td>30 × 28pt</td></tr>
+          <tr><td>图标按钮圆角</td><td>—</td><td>6pt</td></tr>
+          <tr><td>图标尺寸</td><td>SF Symbol / 自绘</td><td>17 × 17pt</td></tr>
+          <tr><td>按钮间距</td><td>相邻图标</td><td>1pt</td></tr>
+          <tr><td>分组分隔线</td><td>宽 × 高</td><td>1 × 17pt</td></tr>
+          <tr><td>分隔线颜色</td><td>—</td><td>rgba(255,255,255,.14)</td></tr>
+          <tr><td>分组左右间距</td><td>分隔线两侧</td><td>4pt</td></tr>
+          <tr><td>图标默认色</td><td>—</td><td>rgba(255,255,255,.82)</td></tr>
+          <tr><td>Hover 底色</td><td>—</td><td>rgba(255,255,255,.10)</td></tr>
+          <tr><td>选中底色</td><td>主色</td><td>#0A84FF</td></tr>
+          <tr><td>文字按钮高度</td><td>取消 / 保存 / 复制</td><td>24pt</td></tr>
+          <tr><td>文字按钮内距</td><td>左右</td><td>10pt（复制 12pt）</td></tr>
+          <tr><td>文字按钮字号</td><td>Medium</td><td>12pt</td></tr>
+          <tr><td>颜色圆点</td><td>直径</td><td>14pt</td></tr>
+          <tr><td>颜色选中环</td><td>双层描边</td><td>2pt 底 + 3.5pt 白</td></tr>
+          <tr><td>属性条圆角</td><td>—</td><td>9pt</td></tr>
+          <tr><td>主条 / 属性条间距</td><td>纵向</td><td>6pt</td></tr>
+          <tr><td>工具条距选区</td><td>默认下方</td><td>8pt（不足时收进选区底部）</td></tr>
+          <tr><td>尺寸标签</td><td>字号 / 内距</td><td>11pt / 2×8pt</td></tr>
+          <tr><td>过渡时长</td><td>属性条展开</td><td>160ms ease-out</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    NovaBar · 截图工具条设计稿 · 定稿后落到 <span style="font-family:ui-monospace,Menlo,monospace">ScreenshotOverlay.swift</span>，全部改用自绘按钮。
+  </footer>
+
+</div>
+
+<script>
+  document.querySelectorAll('[data-toolbar]').forEach(function (bar) {
+    var key = bar.getAttribute('data-toolbar');
+    var props = document.querySelector('[data-props="' + key + '"]');
+    var tools = bar.querySelectorAll('[data-tool]');
+
+    tools.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var name = btn.getAttribute('data-tool');
+        tools.forEach(function (b) { b.classList.toggle('active', b === btn); });
+        if (props) {
+          props.hidden = (name === 'select');
+        }
+      });
+    });
+
+    bar.querySelectorAll('[data-undo]').forEach(function (u) {
+      u.addEventListener('click', function () { u.classList.add('disabled'); });
+    });
+
+    bar.querySelectorAll('.btn').forEach(function (b) {
+      b.addEventListener('click', function () { b.blur(); });
+    });
+  });
+
+  document.querySelectorAll('.props').forEach(function (p) {
+    p.querySelectorAll('.dot').forEach(function (d) {
+      d.addEventListener('click', function () {
+        p.querySelectorAll('.dot').forEach(function (x) { x.classList.toggle('active', x === d); });
+      });
+    });
+    p.querySelectorAll('.wbtn').forEach(function (w) {
+      w.addEventListener('click', function () {
+        p.querySelectorAll('.wbtn').forEach(function (x) { x.classList.toggle('active', x === w); });
+      });
+    });
+  });
+</script>
+
+</body>
+</html>

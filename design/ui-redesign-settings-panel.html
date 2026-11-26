@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaBar 界面重设计 · 设置页与用量面板</title>
+<style>
+  :root{
+    --stage:#0b0b0d;
+    --stage-2:#131316;
+    --ink:#f2f2f5;
+    --ink-2:#9b9ba3;
+    --ink-3:#6b6b73;
+    --line:rgba(255,255,255,.09);
+    --blue:#0A84FF;
+    --green:#30D158;
+    --orange:#FF9F0A;
+    --red:#FF453A;
+  }
+
+  *{box-sizing:border-box}
+
+  html,body{margin:0;padding:0}
+
+  body{
+    background:var(--stage);
+    color:var(--ink);
+    font:400 14px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .page{max-width:1180px;margin:0 auto;padding:56px 28px 96px}
+
+  /* ---------- 页头 ---------- */
+  .page-head{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:44px}
+  .page-head h1{margin:0 0 10px;font-size:28px;font-weight:650;letter-spacing:-.4px}
+  .page-head p{margin:0;color:var(--ink-2);max-width:640px;font-size:13.5px}
+  .page-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+  .page-nav a{
+    color:var(--ink-2);text-decoration:none;font-size:12.5px;
+    padding:5px 11px;border:1px solid var(--line);border-radius:999px;
+    transition:color .15s,border-color .15s;
+  }
+  .page-nav a:hover,.page-nav a:focus-visible{color:var(--ink);border-color:rgba(255,255,255,.28);outline:none}
+
+  /* ---------- 区块 ---------- */
+  section{margin-bottom:64px;scroll-margin-top:24px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+  .sec-head h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.2px}
+  .sec-head .tag{
+    font-size:11px;color:var(--blue);border:1px solid rgba(10,132,255,.4);
+    background:rgba(10,132,255,.1);padding:2px 8px;border-radius:999px;
+  }
+  .sec-note{margin:0 0 24px;color:var(--ink-2);font-size:13px;max-width:660px}
+
+  /* ---------- 展示台 ---------- */
+  .stage{
+    background:var(--stage-2);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:38px 24px;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    gap:32px;
+    flex-wrap:wrap;
+  }
+  .stage.flush{padding:0;overflow:hidden}
+  .caption{
+    font-size:11.5px;color:var(--ink-3);text-align:center;
+    margin-top:12px;letter-spacing:.2px;
+  }
+  .figure{margin:0;display:flex;flex-direction:column;align-items:center}
+  .figure figcaption{font-size:12px;color:var(--ink-2);margin-top:14px;text-align:center;max-width:340px;line-height:1.5}
+
+  /* ---------- 通用 macOS 模拟外观 ---------- */
+  .win{
+    --bg:#EDEDEF;
+    --card:#FFFFFF;
+    --card-2:#F7F7F9;
+    --txt:#1D1D1F;
+    --txt-2:#86868B;
+    --txt-3:#AEAEB2;
+    --hair:rgba(0,0,0,.075);
+    --fill:rgba(0,0,0,.055);
+    --fill-2:rgba(0,0,0,.03);
+    --accent:#0A84FF;
+    --shadow:0 24px 60px -18px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.18);
+
+    background:var(--bg);
+    color:var(--txt);
+    border-radius:12px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    position:relative;
+  }
+
+  .win.dark{
+    --bg:#1C1C1E;
+    --card:#2C2C2E;
+    --card-2:#242426;
+    --txt:#F5F5F7;
+    --txt-2:#98989D;
+    --txt-3:#6C6C70;
+    --hair:rgba(255,255,255,.085);
+    --fill:rgba(255,255,255,.08);
+    --fill-2:rgba(255,255,255,.04);
+    --shadow:0 24px 60px -18px rgba(0,0,0,.75), 0 0 0 .5px rgba(255,255,255,.1);
+  }
+
+  /* 标题栏 */
+  .titlebar{
+    display:flex;align-items:center;gap:8px;
+    padding:13px 16px 11px;
+    position:relative;
+  }
+  .lights{display:flex;gap:8px}
+  .lights i{width:12px;height:12px;border-radius:50%;display:block}
+  .lights i:nth-child(1){background:#FF5F57}
+  .lights i:nth-child(2){background:#FEBC2E}
+  .lights i:nth-child(3){background:#28C840}
+  .titlebar b{
+    position:absolute;left:0;right:0;text-align:center;
+    font-size:13px;font-weight:600;color:var(--txt);
+    pointer-events:none;
+  }
+
+  /* ---------- 设置页 ---------- */
+  .settings{width:430px;min-height:660px}
+  .settings .body{padding:6px 20px 22px}
+
+  .hero{
+    display:flex;align-items:center;gap:12px;
+    padding:4px 2px 20px;
+  }
+  .appicon{
+    width:44px;height:44px;border-radius:11px;
+    background:linear-gradient(160deg,#0A84FF,#0057D9);
+    display:grid;place-items:center;
+    box-shadow:0 4px 12px rgba(10,132,255,.35);
+    flex:none;
+  }
+  .appicon svg{width:24px;height:24px;color:#fff}
+  .hero-meta strong{display:block;font-size:15px;font-weight:600;letter-spacing:-.2px}
+  .hero-meta span{font-size:11.5px;color:var(--txt-2)}
+
+  .group{margin-bottom:22px}
+  .group > h3{
+    margin:0 0 7px 4px;
+    font-size:11.5px;font-weight:600;
+    color:var(--txt-2);letter-spacing:.2px;
+  }
+  .card{
+    background:var(--card);
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 0 0 .5px var(--hair);
+  }
+
+  .row{
+    display:flex;align-items:center;gap:10px;
+    min-height:44px;padding:0 12px;
+    position:relative;
+  }
+  .row + .row::before{
+    content:"";position:absolute;top:0;left:42px;right:0;
+    height:.5px;background:var(--hair);
+  }
+  .row.nolead + .row::before{left:12px}
+  .row .ico{
+    width:20px;height:20px;flex:none;
+    display:grid;place-items:center;
+    color:var(--txt-2);
+  }
+  .row .ico svg{width:15px;height:15px}
+  .row .label{font-size:13px;flex:1;min-width:0}
+  .row .sub{font-size:11px;color:var(--txt-3);margin-top:1px}
+  .row .value{font-size:13px;color:var(--txt-2);font-variant-numeric:tabular-nums}
+
+  .stack{padding:12px 12px 12px 42px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .stack.nolead{padding-left:12px}
+
+  /* 开关 */
+  .switch{
+    width:38px;height:22px;border-radius:999px;background:var(--fill);
+    position:relative;flex:none;transition:background .18s;cursor:pointer;
+    border:0;padding:0;
+  }
+  .switch::after{
+    content:"";position:absolute;top:2px;left:2px;
+    width:18px;height:18px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.28);
+    transition:transform .18s;
+  }
+  .switch[aria-checked="true"]{background:var(--accent)}
+  .switch[aria-checked="true"]::after{transform:translateX(16px)}
+
+  /* 下拉 */
+  .select{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:13px;color:var(--txt);
+    background:var(--fill);border-radius:6px;
+    padding:3px 6px 3px 8px;
+    border:0;
+  }
+  .select .chev{color:var(--txt-2);display:grid;place-items:center}
+  .select .chev svg{width:12px;height:12px}
+
+  /* 按钮 */
+  .btn{
+    font:500 12.5px/1 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+    border:0;border-radius:7px;
+    padding:7px 12px;
+    background:var(--fill);
+    color:var(--txt);
+    display:inline-flex;align-items:center;gap:6px;
+    cursor:pointer;
+    transition:background .15s;
+    white-space:nowrap;
+  }
+  .btn:hover{background:rgba(0,0,0,.09)}
+  .win.dark .btn:hover{background:rgba(255,255,255,.13)}
+  .btn svg{width:13px;height:13px}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.primary:hover{background:#0070E0}
+  .btn.ghost{background:transparent;color:var(--txt-2)}
+  .btn.ghost:hover{background:var(--fill)}
+  .btn.danger{background:transparent;color:#FF3B30}
+  .btn.danger:hover{background:rgba(255,59,48,.1)}
+  .win.dark .btn.danger{color:#FF6961}
+
+  /* 状态点 */
+  .dot{width:7px;height:7px;border-radius:50%;flex:none}
+  .dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(48,209,88,.16)}
+  .dot.warn{background:var(--orange);box-shadow:0 0 0 3px rgba(255,159,10,.16)}
+  .dot.off{background:var(--txt-3)}
+
+  .pill{
+    font-size:11px;font-weight:600;
+    padding:2.5px 8px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:5px;
+  }
+  .pill.ok{color:#1B8A3A;background:rgba(48,209,88,.14)}
+  .win.dark .pill.ok{color:#4ADE80;background:rgba(48,209,88,.18)}
+  .pill.warn{color:#A85F00;background:rgba(255,159,10,.16)}
+  .win.dark .pill.warn{color:#FFC061;background:rgba(255,159,10,.2)}
+
+  /* 侧边栏式设置 */
+  .settings-split{width:520px;height:420px;display:flex}
+  .sidebar{
+    width:168px;flex:none;
+    background:var(--card-2);
+    border-right:.5px solid var(--hair);
+    padding:8px 8px 12px;
+  }
+  .sidebar .item{
+    display:flex;align-items:center;gap:8px;
+    font-size:12.5px;color:var(--txt);
+    padding:6px 9px;border-radius:6px;
+    margin-bottom:1px;
+  }
+  .sidebar .item svg{width:14px;height:14px;color:var(--txt-2)}
+  .sidebar .item.active{background:var(--accent);color:#fff}
+  .sidebar .item.active svg{color:#fff}
+  .pane{flex:1;padding:16px 18px;overflow:hidden}
+  .pane h4{margin:0 0 10px;font-size:12px;font-weight:600;color:var(--txt-2)}
+
+  /* ---------- 用量面板 ---------- */
+  .panel{
+    width:340px;
+    --bg:#F5F5F7;
+    --card:#FFFFFF;
+    border-radius:13px;
+  }
+  .panel .inner{padding:14px 14px 12px}
+
+  .panel-head{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .panel-head .brand{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;letter-spacing:-.1px}
+  .panel-head .brand svg{width:15px;height:15px;color:var(--accent)}
+  .panel-head .spacer{flex:1}
+  .iconbtn{
+    width:26px;height:26px;border-radius:6px;border:0;
+    background:transparent;color:var(--txt-2);
+    display:grid;place-items:center;cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  .iconbtn:hover{background:var(--fill);color:var(--txt)}
+  .iconbtn svg{width:14px;height:14px}
+  .iconbtn.spinning svg{animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .metric-label{
+    font-size:11px;font-weight:600;color:var(--txt-2);
+    letter-spacing:.3px;text-transform:uppercase;
+    margin-bottom:5px;
+  }
+  .metric{
+    display:flex;align-items:baseline;gap:6px;
+    margin-bottom:11px;
+  }
+  .metric .big{
+    font-size:30px;font-weight:650;letter-spacing:-1px;
+    font-variant-numeric:tabular-nums;line-height:1.05;
+  }
+  .metric .of{font-size:14px;color:var(--txt-2);font-variant-numeric:tabular-nums}
+  .metric .spacer{flex:1}
+
+  .badge{
+    font-size:12px;font-weight:600;
+    padding:3px 9px;border-radius:999px;
+    font-variant-numeric:tabular-nums;
+    transform:translateY(-2px);
+  }
+  .badge.ok{color:#1B8A3A;background:rgba(48,209,88,.15)}
+  .badge.warn{color:#A85F00;background:rgba(255,159,10,.18)}
+  .badge.high{color:#C22A20;background:rgba(255,69,58,.15)}
+  .win.dark .badge.ok{color:#4ADE80;background:rgba(48,209,88,.2)}
+  .win.dark .badge.warn{color:#FFC061;background:rgba(255,159,10,.22)}
+  .win.dark .badge.high{color:#FF8078;background:rgba(255,69,58,.2)}
+
+  .bar{
+    height:7px;border-radius:999px;
+    background:var(--fill);overflow:hidden;
+    margin-bottom:11px;
+  }
+  .bar i{
+    display:block;height:100%;border-radius:999px;
+    background:linear-gradient(90deg,#FF9F0A,#FF7A00);
+  }
+  .bar.ok i{background:linear-gradient(90deg,#34C759,#28A745)}
+  .bar.high i{background:linear-gradient(90deg,#FF6B5E,#FF3B30)}
+
+  .meta{
+    display:flex;align-items:center;gap:6px;
+    font-size:11.5px;color:var(--txt-2);
+    margin-bottom:13px;
+  }
+  .meta .sep{color:var(--txt-3)}
+  .meta .tag{
+    font-size:10.5px;color:var(--txt-2);
+    background:var(--fill);padding:1.5px 7px;border-radius:5px;
+  }
+
+  .hr{height:.5px;background:var(--hair);margin:0 -14px 11px}
+
+  .actions{display:flex;align-items:center;gap:6px}
+  .actions .spacer{flex:1}
+  .actions .btn{font-size:12px;padding:6px 10px;border-radius:7px}
+
+  .updated{
+    font-size:10.5px;color:var(--txt-3);
+    display:flex;align-items:center;gap:5px;
+    margin-left:auto;
+  }
+
+  /* 极简面板变体 */
+  .panel-plain{--bg:#FFFFFF}
+  .panel-plain .inner{padding:16px}
+  .panel-plain .bar{height:4px;margin-bottom:10px}
+  .panel-plain .metric .big{font-size:27px;font-weight:600}
+  .panel-plain .badge{background:transparent!important;padding:0;font-size:13px}
+  .panel-plain .hr{margin-bottom:12px}
+  .panel-plain .actions .btn.primary{background:transparent;color:var(--accent);padding-left:0}
+  .panel-plain .actions .btn.primary:hover{background:transparent;text-decoration:underline}
+
+  /* ---------- 规范表 ---------- */
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;min-width:640px;font-size:13px}
+  th,td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:600;color:var(--ink-2);font-size:11.5px;letter-spacing:.3px;text-transform:uppercase;background:rgba(255,255,255,.02)}
+  tr:last-child td{border-bottom:0}
+  td code{font:500 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8AC8FF;background:rgba(10,132,255,.12);padding:1.5px 5px;border-radius:4px}
+
+  /* ---------- 问题清单 ---------- */
+  .issues{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+  .issue{
+    border:1px solid var(--line);border-radius:12px;
+    padding:16px 18px;background:rgba(255,255,255,.02);
+  }
+  .issue h4{margin:0 0 8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .issue h4 .n{
+    width:18px;height:18px;border-radius:5px;flex:none;
+    background:rgba(255,69,58,.16);color:#FF8078;
+    font-size:10.5px;display:grid;place-items:center;font-weight:700;
+  }
+  .issue ul{margin:0;padding-left:16px;color:var(--ink-2);font-size:12.5px}
+  .issue li{margin-bottom:5px}
+  .issue li:last-child{margin-bottom:0}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:760px){
+    .page{padding:32px 16px 64px}
+    .stage{padding:24px 12px;gap:24px}
+    .settings,.settings-split,.panel{transform:scale(.9);transform-origin:top center}
+  }
+  @media (max-width:520px){
+    .settings,.settings-split,.panel{transform:scale(.78)}
+    .settings-split{width:100%;max-width:520px}
+  }
+
+  /* ---------- 打印 ---------- */
+  @media print{
+    body{background:#fff;color:#000}
+    .page{max-width:none;padding:0}
+    .stage{background:#fff;border:1px solid #ccc;page-break-inside:avoid}
+    .page-nav{display:none}
+    .sec-head .tag{border-color:#999;color:#333;background:none}
+    .issue{background:#fff;border-color:#ccc}
+    .issue h4 .n{background:#eee;color:#000}
+    th{background:#f5f5f5}
+    a[href^="http"]::after{content:" (" attr(href) ")";font-size:10px;color:#555}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3.2l1.9 5.1 5.1 1.9-5.1 1.9L12 17.2l-1.9-5.1L5 10.2l5.1-1.9L12 3.2Z"/>
+    <path d="M18.6 16.2l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7.7-1.9Z"/>
+  </symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.4V9h-4.6"/>
+  </symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3 1.8"/>
+  </symbol>
+  <symbol id="i-menubar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.2" y="5" width="17.6" height="14" rx="2.6"/><path d="M3.2 9.4h17.6"/>
+  </symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="8.6" r="3.6"/><path d="M4.8 19.4a7.4 7.4 0 0 1 14.4 0"/>
+  </symbol>
+  <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3.6v7.8"/><path d="M6.9 6.4a8 8 0 1 0 10.2 0"/>
+  </symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.5 10l3.5 3.5L15.5 10"/>
+  </symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 13.6a7.7 7.7 0 0 0 0-3.2l1.9-1.3-2-3.4-2.1 1a7.6 7.6 0 0 0-2.8-1.6L13.9 2h-3.8l-.5 2.1A7.6 7.6 0 0 0 6.8 5.7l-2.1-1-2 3.4 1.9 1.3a7.7 7.7 0 0 0 0 3.2l-1.9 1.3 2 3.4 2.1-1a7.6 7.6 0 0 0 2.8 1.6l.5 2.1h3.8l.5-2.1a7.6 7.6 0 0 0 2.8-1.6l2.1 1 2-3.4-1.9-1.3Z"/>
+  </symbol>
+  <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13.5 4.8H19v5.5"/><path d="M19 4.8l-8 8"/>
+    <path d="M18.2 14.4v3.6a2 2 0 0 1-2 2H5.4a2 2 0 0 1-2-2V7.2a2 2 0 0 1 2-2h3.6"/>
+  </symbol>
+  <symbol id="i-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4.6 6.6h14.8M4.6 12h9.8M4.6 17.4h6.6"/>
+  </symbol>
+</svg>
+
+<div class="page">
+
+  <header class="page-head">
+    <h1>NovaBar 界面重设计</h1>
+    <p>两个界面各给一主一备：设置页与菜单栏用量面板。尺寸、行高、圆角、色值都按 macOS 原生控件还原，可直接对照落地到 SwiftUI。</p>
+    <nav class="page-nav" aria-label="页面导航">
+      <a href="#issues">问题诊断</a>
+      <a href="#settings">设置页</a>
+      <a href="#panel">用量面板</a>
+      <a href="#dark">深色模式</a>
+      <a href="#spec">规范表</a>
+    </nav>
+  </header>
+
+  <section id="issues">
+    <div class="sec-head"><h2>现有界面的问题</h2></div>
+    <p class="sec-note">先说清楚为什么要改，再看方案。</p>
+    <div class="issues">
+      <div class="issue">
+        <h4><span class="n">1</span>设置页：四个分组全是单行卡片</h4>
+        <ul>
+          <li>刷新、菜单栏、账户、通用各占一张卡，每张只有一行，整屏被切成四段，视觉上很碎</li>
+          <li>分组标题和卡片之间只有 7pt，但组与组之间 22pt，节奏忽紧忽松</li>
+          <li>没有任何图标，纯文字列表，扫视时找不到锚点</li>
+        </ul>
+      </div>
+      <div class="issue">
+        <h4><span class="n">2</span>账户区：两个按钮权重一样</h4>
+        <ul>
+          <li>「登录 / 重新登录」和「退出登录」并排、同色、同尺寸，看不出主次</li>
+          <li>「登录 / 重新登录」这个写法本身就模糊——到底是登录还是重新登录</li>
+          <li>登录状态只是右侧一行灰字，没有状态感</li>
+        </ul>
+      </div>
+      <div class="issue">
+        <h4><span class="n">3</span>面板：中英混排 + 层级打架</h4>
+        <ul>
+          <li>Monthly Usage、Resets Dec 1, 2026 是英文，套餐是中文，同一屏里两套语言</li>
+          <li>「更新于 18 sec」和「刷新」挤在一行，下面又单独一行三个按钮，操作区被拆成两层</li>
+          <li>83% 是裸文字，进度条只有 4pt 细，占比这个最该被看见的信息反而最弱</li>
+        </ul>
+      </div>
+      <div class="issue">
+        <h4><span class="n">4</span>面板：底部三个按钮关系不清</h4>
+        <ul>
+          <li>Dashboard、设置、退出排成一行，退出被推到最右，和另外两个不像一组</li>
+          <li>Dashboard 是对外跳转、设置是打开窗口、退出是结束进程，三种性质混在一起</li>
+          <li>面板底色偏蓝（Material 叠加所致），和菜单栏弹出的原生质感不符</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="settings">
+    <div class="sec-head"><h2>设置页</h2><span class="tag">推荐方案 A</span></div>
+    <p class="sec-note">保留 macOS 原生的分组表单结构（这是系统惯例，不该自造），把四张碎卡片合并成三张有内容的卡片，并给每一行加行首图标。</p>
+
+    <div class="stage">
+      <figure class="figure">
+        <div class="win settings">
+          <div class="titlebar">
+            <div class="lights"><i></i><i></i><i></i></div>
+            <b>NovaBar 设置</b>
+          </div>
+
+          <div class="body">
+            <div class="hero">
+              <div class="appicon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg></div>
+              <div class="hero-meta">
+                <strong>NovaBar</strong>
+                <span>Cursor 用量 · v1.0.0</span>
+              </div>
+            </div>
+
+            <div class="group">
+              <h3>显示</h3>
+              <div class="card">
+                <div class="row">
+                  <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg></span>
+                  <span class="label">自动刷新间隔</span>
+                  <button class="select" type="button">5 分钟<span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron"/></svg></span></button>
+                </div>
+                <div class="row">
+                  <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menubar"/></svg></span>
+                  <span class="label">只显示图标<span class="sub">菜单栏隐藏百分比数字</span></span>
+                  <button class="switch" type="button" role="switch" aria-checked="false" aria-label="只显示图标"></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="group">
+              <h3>账户</h3>
+              <div class="card">
+                <div class="row">
+                  <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span>
+                  <span class="label">Cursor<span class="sub">enterprise · 已连接</span></span>
+                  <span class="pill ok"><span class="dot ok"></span>已登录</span>
+                </div>
+                <div class="stack">
+                  <button class="btn primary" type="button">重新登录</button>
+                  <button class="btn danger" type="button">退出登录</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="group">
+              <h3>通用</h3>
+              <div class="card">
+                <div class="row">
+                  <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-power"/></svg></span>
+                  <span class="label">登录时自动启动</span>
+                  <button class="switch" type="button" role="switch" aria-checked="false" aria-label="登录时自动启动"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption>方案 A · 三张卡片：显示（2 行）、账户（状态 + 操作）、通用（1 行）。行首图标提供扫视锚点。</figcaption>
+      </figure>
+
+      <figure class="figure">
+        <div class="win settings-split">
+          <div class="titlebar" style="position:absolute;left:0;right:0;top:0;z-index:2">
+            <div class="lights"><i></i><i></i><i></i></div>
+          </div>
+          <div style="width:168px;flex:none"></div>
+          <div class="sidebar" style="padding-top:52px">
+            <div class="item active"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menubar"/></svg>通用</div>
+            <div class="item"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg>账户</div>
+            <div class="item"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-text"/></svg>划词操作</div>
+            <div class="item"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>模型</div>
+          </div>
+          <div class="pane" style="padding-top:52px">
+            <h4>显示</h4>
+            <div class="card" style="margin-bottom:18px">
+              <div class="row">
+                <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg></span>
+                <span class="label">自动刷新间隔</span>
+                <button class="select" type="button">5 分钟<span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron"/></svg></span></button>
+              </div>
+              <div class="row">
+                <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-menubar"/></svg></span>
+                <span class="label">只显示图标</span>
+                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="只显示图标"></button>
+              </div>
+            </div>
+            <h4>启动</h4>
+            <div class="card">
+              <div class="row">
+                <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-power"/></svg></span>
+                <span class="label">登录时自动启动</span>
+                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="登录时自动启动"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption>方案 B · 侧边栏分页。设置项多了以后更稳（划词、模型两块已经有内容了），但当前只有三组，侧栏会显得空。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="panel">
+    <div class="sec-head"><h2>用量面板</h2><span class="tag">推荐方案 A</span></div>
+    <p class="sec-note">核心是三件事：把占比做成一眼能看见的徽章、进度条加粗、把两层操作区合并成一层。文案全部统一成中文。</p>
+
+    <div class="stage">
+      <figure class="figure">
+        <div class="win panel">
+          <div class="inner">
+            <div class="panel-head">
+              <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>NovaBar</span>
+              <span class="spacer"></span>
+              <span class="updated">18 秒前</span>
+              <button class="iconbtn" type="button" aria-label="刷新"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+            </div>
+
+            <div class="metric-label">本月用量</div>
+            <div class="metric">
+              <span class="big">$166.89</span>
+              <span class="of">/ $200</span>
+              <span class="spacer"></span>
+              <span class="badge warn">83%</span>
+            </div>
+            <div class="bar warn"><i style="width:83%"></i></div>
+            <div class="meta">
+              <span>12 月 1 日重置</span>
+              <span class="sep">·</span>
+              <span class="tag">enterprise</span>
+            </div>
+
+            <div class="hr"></div>
+
+            <div class="actions">
+              <button class="btn" type="button">Dashboard<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg></button>
+              <button class="btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>设置</button>
+              <span class="spacer"></span>
+              <button class="btn ghost" type="button">退出</button>
+            </div>
+          </div>
+        </div>
+        <figcaption>方案 A · 数据卡式。占比徽章 + 7pt 进度条 + 单行操作区，退出用 ghost 弱化并留在同一组末尾。</figcaption>
+      </figure>
+
+      <figure class="figure">
+        <div class="win panel panel-plain">
+          <div class="inner">
+            <div class="panel-head" style="margin-bottom:16px">
+              <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>NovaBar</span>
+              <span class="spacer"></span>
+              <span class="updated">18 秒前</span>
+              <button class="iconbtn" type="button" aria-label="刷新"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+            </div>
+
+            <div class="metric">
+              <span class="big">$166.89</span>
+              <span class="of">/ $200</span>
+              <span class="spacer"></span>
+              <span class="badge warn">83%</span>
+            </div>
+            <div class="bar warn"><i style="width:83%"></i></div>
+            <div class="meta">
+              <span>12 月 1 日重置 · enterprise</span>
+            </div>
+
+            <div class="hr"></div>
+
+            <div class="actions">
+              <button class="btn primary" type="button">Dashboard<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg></button>
+              <button class="btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>设置</button>
+              <span class="spacer"></span>
+              <button class="btn ghost" type="button">退出</button>
+            </div>
+          </div>
+        </div>
+        <figcaption>方案 B · 极简式。去掉「本月用量」小标题和卡片感，进度条收到 4pt，适合只扫一眼就关掉的场景。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="dark">
+    <div class="sec-head"><h2>深色模式</h2></div>
+    <p class="sec-note">面板和设置都会在深色系统下被打开，这一组必须同时成立。卡片比窗口亮一档，描边用 8.5% 白。</p>
+
+    <div class="stage">
+      <figure class="figure">
+        <div class="win dark settings" style="min-height:auto">
+          <div class="titlebar">
+            <div class="lights"><i></i><i></i><i></i></div>
+            <b>NovaBar 设置</b>
+          </div>
+          <div class="body">
+            <div class="group" style="margin-bottom:0">
+              <h3>账户</h3>
+              <div class="card">
+                <div class="row">
+                  <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg></span>
+                  <span class="label">Cursor<span class="sub">enterprise · 已连接</span></span>
+                  <span class="pill ok"><span class="dot ok"></span>已登录</span>
+                </div>
+                <div class="stack">
+                  <button class="btn primary" type="button">重新登录</button>
+                  <button class="btn danger" type="button">退出登录</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption>设置页 · 深色</figcaption>
+      </figure>
+
+      <figure class="figure">
+        <div class="win dark panel">
+          <div class="inner">
+            <div class="panel-head">
+              <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spark"/></svg>NovaBar</span>
+              <span class="spacer"></span>
+              <span class="updated">18 秒前</span>
+              <button class="iconbtn" type="button" aria-label="刷新"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+            </div>
+            <div class="metric-label">本月用量</div>
+            <div class="metric">
+              <span class="big">$166.89</span>
+              <span class="of">/ $200</span>
+              <span class="spacer"></span>
+              <span class="badge warn">83%</span>
+            </div>
+            <div class="bar warn"><i style="width:83%"></i></div>
+            <div class="meta">
+              <span>12 月 1 日重置</span>
+              <span class="sep">·</span>
+              <span class="tag">enterprise</span>
+            </div>
+            <div class="hr"></div>
+            <div class="actions">
+              <button class="btn" type="button">Dashboard<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg></button>
+              <button class="btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>设置</button>
+              <span class="spacer"></span>
+              <button class="btn ghost" type="button">退出</button>
+            </div>
+          </div>
+        </div>
+        <figcaption>面板 · 深色</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="spec">
+    <div class="sec-head"><h2>尺寸与色值规范</h2></div>
+    <p class="sec-note">照着这张表改 SwiftUI 即可，不用再猜。</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>项目</th><th>取值</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>设置窗口宽度</td><td><code>430 pt</code></td><td>维持现状，macOS 小工具设置窗的常见宽度</td></tr>
+          <tr><td>设置行高</td><td><code>44 pt</code></td><td>系统分组表单标准行高</td></tr>
+          <tr><td>设置卡片圆角</td><td><code>10 pt</code></td><td>与系统 Settings 一致</td></tr>
+          <tr><td>行首图标</td><td><code>15 pt</code> / 槽宽 20 pt</td><td>次级灰，线宽 1.8</td></tr>
+          <tr><td>分隔线</td><td><code>0.5 pt</code>，左缩进 42 pt</td><td>从图标右侧起，不切穿图标</td></tr>
+          <tr><td>分组标题</td><td><code>11.5 pt Semibold</code></td><td>距卡片 7 pt，距上一组 22 pt</td></tr>
+          <tr><td>开关尺寸</td><td><code>38 × 22 pt</code></td><td>圆角胶囊，开启态主色</td></tr>
+          <tr><td>状态徽章</td><td><code>11 pt Semibold</code></td><td>胶囊，圆点 7 pt + 6 pt 间距</td></tr>
+          <tr><td>面板宽度</td><td><code>340 pt</code></td><td>比现在宽 20 pt，给大数字和徽章留位置</td></tr>
+          <tr><td>面板内距</td><td><code>14 pt</code></td><td>底部 12 pt</td></tr>
+          <tr><td>主数字</td><td><code>30 pt Semibold</code></td><td>等宽数字，字距 -1</td></tr>
+          <tr><td>占比徽章</td><td><code>12 pt Semibold</code></td><td>胶囊，底 18% 透明度</td></tr>
+          <tr><td>进度条</td><td><code>7 pt</code>，圆角 999</td><td>渐变色，不用纯色</td></tr>
+          <tr><td>主色</td><td><code>#0A84FF</code></td><td>macOS 系统强调色</td></tr>
+          <tr><td>正常 / 提醒 / 超限</td><td><code>#34C759</code> / <code>#FF9F0A</code> / <code>#FF3B30</code></td><td>阈值沿用 60% / 85%</td></tr>
+          <tr><td>浅色卡片</td><td><code>#FFFFFF</code></td><td>窗口底 <code>#EDEDEF</code></td></tr>
+          <tr><td>深色卡片</td><td><code>#2C2C2E</code></td><td>窗口底 <code>#1C1C1E</code></td></tr>
+          <tr><td>面板阴影</td><td><code>0 24 60 -18 / 55%</code></td><td>设置窗口同款</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // 开关可点，方便直观感受状态切换
+  document.querySelectorAll('.switch').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var on = btn.getAttribute('aria-checked') === 'true';
+      btn.setAttribute('aria-checked', on ? 'false' : 'true');
+    });
+  });
+
+  // 刷新按钮转一圈，模拟请求反馈
+  document.querySelectorAll('.iconbtn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (btn.classList.contains('spinning')) return;
+      btn.classList.add('spinning');
+      window.setTimeout(function () { btn.classList.remove('spinning'); }, 900);
+    });
+  });
+
+  // 进度条按阈值换色，方便核对三种状态
+  document.querySelectorAll('.bar').forEach(function (bar) {
+    var fill = bar.querySelector('i');
+    var pct = parseFloat(fill.style.width) || 0;
+    bar.classList.remove('ok', 'warn', 'high');
+    bar.classList.add(pct < 60 ? 'ok' : pct < 85 ? 'warn' : 'high');
+  });
+</script>
+
+</body>
+</html>

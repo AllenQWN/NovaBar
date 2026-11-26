@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaBar 划词工具条 · 横排方案</title>
+<style>
+  :root{
+    --blue:#0A84FF;
+    --ink:#1D1D1F;
+    --ink2:rgba(60,60,67,.62);
+    --ink3:rgba(60,60,67,.40);
+    --fill:rgba(0,0,0,.045);
+    --fill-hover:rgba(0,0,0,.075);
+    --hair:rgba(0,0,0,.09);
+    --sheet:#ffffff;
+    --tb-bg:rgba(255,255,255,.94);
+    --shadow-tb:0 0 0 .5px rgba(0,0,0,.11), 0 8px 22px -8px rgba(0,0,0,.30);
+    --shadow-card:0 0 0 .5px rgba(0,0,0,.10), 0 22px 52px -16px rgba(0,0,0,.42);
+    --stage:#f1f1f4;
+    --page:#0b0b0d;
+  }
+
+  *{box-sizing:border-box}
+
+  html,body{margin:0}
+
+  body{
+    background:var(--page);
+    color:#f2f2f5;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+    font-size:15px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .wrap{
+    max-width:1120px;
+    margin:0 auto;
+    padding:56px 28px 96px;
+  }
+
+  .page-head{
+    border-bottom:1px solid rgba(255,255,255,.09);
+    padding-bottom:28px;
+    margin-bottom:8px;
+  }
+
+  h1{
+    font-size:31px;
+    line-height:1.25;
+    letter-spacing:-.02em;
+    margin:0 0 12px;
+    font-weight:640;
+  }
+
+  .lede{
+    color:rgba(255,255,255,.58);
+    max-width:640px;
+    margin:0;
+    font-size:14.5px;
+  }
+
+  .lede strong{color:rgba(255,255,255,.88);font-weight:560}
+
+  .jump{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:22px;
+  }
+
+  .jump a{
+    display:inline-block;
+    padding:5px 11px;
+    border-radius:999px;
+    background:rgba(255,255,255,.07);
+    color:rgba(255,255,255,.76);
+    font-size:12.5px;
+    text-decoration:none;
+    transition:background .15s,color .15s;
+  }
+
+  .jump a:hover{background:rgba(255,255,255,.14);color:#fff}
+
+  section{padding-top:52px}
+
+  h2{
+    font-size:20px;
+    letter-spacing:-.01em;
+    margin:0 0 6px;
+    font-weight:620;
+  }
+
+  .sec-note{
+    color:rgba(255,255,255,.48);
+    font-size:13.5px;
+    margin:0 0 26px;
+    max-width:660px;
+  }
+
+  .case{margin-bottom:44px}
+
+  .case-head{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:4px;
+  }
+
+  h3{
+    font-size:15.5px;
+    margin:0;
+    font-weight:600;
+  }
+
+  .tag{
+    font-size:10.5px;
+    letter-spacing:.04em;
+    text-transform:uppercase;
+    padding:2px 7px;
+    border-radius:5px;
+    background:rgba(10,132,255,.16);
+    color:#7db9ff;
+    font-weight:600;
+  }
+
+  .case-desc{
+    color:rgba(255,255,255,.46);
+    font-size:13px;
+    margin:0 0 14px;
+  }
+
+  .stage{
+    background:var(--stage);
+    border-radius:16px;
+    padding:38px 30px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+  }
+
+  .mock{width:100%;max-width:560px}
+
+  .mock-text{
+    margin:0;
+    color:var(--ink);
+    font-size:14px;
+    line-height:1.72;
+    letter-spacing:-.005em;
+  }
+
+  .mock-text mark{
+    background:rgba(10,132,255,.20);
+    color:inherit;
+    border-radius:3px;
+    padding:0 1px;
+  }
+
+  .mock .tb{margin-top:10px}
+
+  .tb{
+    display:inline-flex;
+    align-items:center;
+    gap:1px;
+    padding:4px;
+    border-radius:11px;
+    background:var(--tb-bg);
+    box-shadow:var(--shadow-tb);
+    backdrop-filter:blur(22px) saturate(180%);
+    -webkit-backdrop-filter:blur(22px) saturate(180%);
+    color:var(--ink);
+    vertical-align:top;
+  }
+
+  .tb-btn{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border:0;
+    background:transparent;
+    color:inherit;
+    font-family:inherit;
+    border-radius:7px;
+    cursor:pointer;
+    transition:background .12s ease,color .12s ease;
+  }
+
+  .tb-btn:hover{background:var(--fill-hover)}
+  .tb-btn:active{background:rgba(0,0,0,.11)}
+  .tb-btn:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+
+  .tb-btn .ic{width:15px;height:15px;flex:none}
+
+  .tb-sep{
+    width:1px;
+    align-self:stretch;
+    margin:5px 4px;
+    background:var(--hair);
+    flex:none;
+  }
+
+  .grip{
+    display:grid;
+    place-items:center;
+    width:16px;
+    align-self:stretch;
+    color:var(--ink3);
+    cursor:grab;
+    flex:none;
+  }
+
+  .grip .ic{width:13px;height:13px}
+
+  /* A：图标上、文字下 */
+  .tb-a .tb-btn{
+    flex-direction:column;
+    gap:2px;
+    width:47px;
+    padding:6px 0 5px;
+    font-size:10.5px;
+    font-weight:510;
+    line-height:1.1;
+    letter-spacing:.01em;
+  }
+
+  .tb-a .tb-btn.is-icon{
+    width:34px;
+    padding:9px 0;
+  }
+
+  /* B：图标左、文字右 */
+  .tb-b .tb-btn{
+    gap:5px;
+    padding:6px 10px;
+    font-size:12px;
+    font-weight:510;
+  }
+
+  .tb-b .tb-btn.is-icon{width:30px;padding:7px 0}
+
+  /* C：纯图标 */
+  .tb-c .tb-btn{
+    width:31px;
+    height:29px;
+  }
+
+  /* 结果框 */
+  .result{
+    width:100%;
+    max-width:452px;
+    margin-top:10px;
+    border-radius:13px;
+    background:var(--sheet);
+    box-shadow:var(--shadow-card);
+    color:var(--ink);
+    overflow:hidden;
+    text-align:left;
+  }
+
+  .result[hidden]{display:none}
+
+  .result-head{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:11px 11px 9px 13px;
+  }
+
+  .badge{
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:.01em;
+    padding:2.5px 8px;
+    border-radius:6px;
+    background:rgba(10,132,255,.11);
+    color:var(--blue);
+    flex:none;
+  }
+
+  .result-model{
+    font-size:10.5px;
+    color:var(--ink3);
+    font-variant-numeric:tabular-nums;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  .spacer{flex:1}
+
+  .icon-btn{
+    display:grid;
+    place-items:center;
+    width:22px;
+    height:22px;
+    border:0;
+    border-radius:6px;
+    background:transparent;
+    color:var(--ink3);
+    cursor:pointer;
+    transition:background .12s,color .12s;
+  }
+
+  .icon-btn:hover{background:var(--fill);color:var(--ink2)}
+  .icon-btn .ic{width:13px;height:13px}
+
+  .result-body{
+    padding:0 13px 13px;
+    font-size:13px;
+    line-height:1.7;
+    letter-spacing:-.004em;
+  }
+
+  .result-body p{margin:0}
+
+  .result-foot{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:8px 11px;
+    border-top:.5px solid var(--hair);
+    background:rgba(0,0,0,.012);
+  }
+
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    padding:4.5px 10px;
+    border-radius:7px;
+    border:0;
+    font-family:inherit;
+    font-size:11.5px;
+    font-weight:540;
+    cursor:pointer;
+    transition:background .12s,opacity .12s;
+  }
+
+  .btn .ic{width:12px;height:12px}
+
+  .btn-primary{background:var(--blue);color:#fff}
+  .btn-primary:hover{background:#0a78e6}
+
+  .btn-ghost{background:transparent;color:var(--ink2)}
+  .btn-ghost:hover{background:var(--fill)}
+
+  .result-plain{
+    max-width:452px;
+    width:100%;
+    margin-top:10px;
+    border-radius:12px;
+    background:var(--sheet);
+    box-shadow:var(--shadow-card);
+    color:var(--ink);
+    padding:13px 14px 11px;
+    text-align:left;
+  }
+
+  .result-plain .rp-top{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:9px;
+  }
+
+  .result-plain .rp-label{
+    font-size:11px;
+    font-weight:600;
+    color:var(--blue);
+  }
+
+  .result-plain .rp-text{
+    margin:0 0 10px;
+    font-size:13px;
+    line-height:1.7;
+  }
+
+  .result-plain .rp-foot{
+    display:flex;
+    gap:6px;
+    align-items:center;
+  }
+
+  /* 说明行 */
+  .pros{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 18px;
+    margin:14px 0 0;
+    padding:0;
+    list-style:none;
+    font-size:12.5px;
+    color:rgba(255,255,255,.50);
+  }
+
+  .pros li::before{content:"·";margin-right:6px;color:rgba(255,255,255,.28)}
+  .pros .up{color:#79c98d}
+  .pros .down{color:#e0926a}
+
+  /* 深色模式 */
+  .stage.dark{
+    background:#1b1b1e;
+  }
+
+  .stage.dark .mock-text{color:#ededf0}
+  .stage.dark .mock-text mark{background:rgba(10,132,255,.32)}
+
+  .dark-tb{
+    --tb-bg:rgba(44,44,48,.92);
+    --ink:#f0f0f3;
+    --ink2:rgba(235,235,245,.62);
+    --ink3:rgba(235,235,245,.40);
+    --fill-hover:rgba(255,255,255,.10);
+    --hair:rgba(255,255,255,.13);
+    --shadow-tb:0 0 0 .5px rgba(255,255,255,.13), 0 10px 26px -8px rgba(0,0,0,.6);
+  }
+
+  .dark-tb .tb-btn:active{background:rgba(255,255,255,.16)}
+
+  .dark-card{
+    --sheet:#242428;
+    --ink:#f0f0f3;
+    --ink2:rgba(235,235,245,.64);
+    --ink3:rgba(235,235,245,.40);
+    --hair:rgba(255,255,255,.10);
+    --fill:rgba(255,255,255,.07);
+    --shadow-card:0 0 0 .5px rgba(255,255,255,.12), 0 22px 52px -16px rgba(0,0,0,.7);
+  }
+
+  .dark-card .result-foot{background:rgba(255,255,255,.022)}
+
+  /* 流程演示 */
+  .flow-stage{
+    background:var(--stage);
+    border-radius:16px;
+    padding:34px 30px 40px;
+  }
+
+  .flow-inner{max-width:600px;margin:0 auto}
+
+  .hint{
+    font-size:12px;
+    color:rgba(255,255,255,.42);
+    margin:12px 0 0;
+  }
+
+  .hint code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:11.5px;
+    background:rgba(255,255,255,.08);
+    padding:1px 5px;
+    border-radius:4px;
+  }
+
+  /* 表格 */
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+    margin-top:4px;
+  }
+
+  caption{
+    text-align:left;
+    color:rgba(255,255,255,.42);
+    font-size:12.5px;
+    padding-bottom:10px;
+  }
+
+  th,td{
+    text-align:left;
+    padding:9px 12px;
+    border-bottom:1px solid rgba(255,255,255,.07);
+    vertical-align:top;
+  }
+
+  th{
+    color:rgba(255,255,255,.50);
+    font-weight:540;
+    font-size:11.5px;
+    letter-spacing:.03em;
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+
+  td{color:rgba(255,255,255,.80)}
+  td:first-child{color:rgba(255,255,255,.56);white-space:nowrap}
+
+  td.num{font-variant-numeric:tabular-nums;color:#fff}
+
+  .swatch{
+    display:inline-block;
+    width:11px;
+    height:11px;
+    border-radius:3px;
+    margin-right:6px;
+    vertical-align:-1px;
+    box-shadow:0 0 0 .5px rgba(255,255,255,.25) inset;
+  }
+
+  footer{
+    margin-top:56px;
+    padding-top:22px;
+    border-top:1px solid rgba(255,255,255,.08);
+    color:rgba(255,255,255,.34);
+    font-size:12.5px;
+  }
+
+  .sr-only{
+    position:absolute;
+    width:1px;height:1px;
+    padding:0;margin:-1px;
+    overflow:hidden;
+    clip:rect(0 0 0 0);
+    white-space:nowrap;border:0;
+  }
+
+  @media (max-width:720px){
+    .wrap{padding:36px 16px 64px}
+    h1{font-size:24px}
+    .stage{padding:24px 14px;overflow-x:auto}
+    .mock{min-width:0}
+    .tb{max-width:100%;overflow-x:auto;flex-wrap:nowrap}
+    .tb-a .tb-btn{width:44px}
+    table{font-size:12px}
+    th,td{padding:8px 8px}
+  }
+
+  @media print{
+    body{background:#fff;color:#111}
+    .wrap{max-width:none;padding:0}
+    h1,h2,h3{color:#111}
+    .lede,.sec-note,.case-desc,.pros,.hint,caption,footer{color:#444}
+    .stage{background:#f4f4f6;break-inside:avoid;border:1px solid #ddd}
+    .stage.dark{background:#f4f4f6}
+    .stage.dark .mock-text{color:#111}
+    .jump{display:none}
+    .result,.result-plain,.tb{box-shadow:0 0 0 1px #ccc}
+    th,td{border-bottom:1px solid #ddd;color:#111}
+    td:first-child{color:#444}
+    section{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" viewBox="0 0 24 24" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-translate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="8.6"/>
+    <ellipse cx="12" cy="12" rx="3.7" ry="8.6"/>
+    <path d="M3.7 9.1h16.6M3.7 14.9h16.6"/>
+  </symbol>
+  <symbol id="i-explain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.6 17.6h4.8M10.4 20.5h3.2"/>
+    <path d="M12 3.5a5.9 5.9 0 0 0-3.4 10.7c.4.3.7.9.7 1.4v1.2h5.4v-1.2c0-.5.3-1.1.7-1.4A5.9 5.9 0 0 0 12 3.5Z"/>
+  </symbol>
+  <symbol id="i-summary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+    <path d="M4.2 7h15.6M4.2 12h11.4M4.2 17h7.4"/>
+  </symbol>
+  <symbol id="i-refine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 4.2l1.55 4.15L16.7 9.9l-4.15 1.55L11 15.6l-1.55-4.15L5.3 9.9l4.15-1.55L11 4.2Z"/>
+    <path d="M17.6 15.1l.75 2 2 .75-2 .75-.75 2-.75-2-2-.75 2-.75.75-2Z"/>
+  </symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="8.6" y="8.6" width="10.8" height="10.8" rx="2.2"/>
+    <path d="M15.4 5.4H6.8a1.8 1.8 0 0 0-1.8 1.8v8.6"/>
+  </symbol>
+  <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+    <circle cx="6.2" cy="12" r="1.35"/>
+    <circle cx="12" cy="12" r="1.35"/>
+    <circle cx="17.8" cy="12" r="1.35"/>
+  </symbol>
+  <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+    <path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>
+  </symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 12a8 8 0 1 1-2.4-5.7"/>
+    <path d="M20.2 4.4v4.8h-4.8"/>
+  </symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+    <circle cx="9" cy="7" r="1.2"/><circle cx="15" cy="7" r="1.2"/>
+    <circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/>
+    <circle cx="9" cy="17" r="1.2"/><circle cx="15" cy="17" r="1.2"/>
+  </symbol>
+</svg>
+
+<div class="wrap">
+
+  <header class="page-head">
+    <h1>划词工具条 · 横排方案</h1>
+    <p class="lede">
+      对齐 <strong>Cherry Studio</strong> 与 <strong>Monica</strong> 的做法：选中文字后，在下方贴出一条<strong>横向浮动工具条</strong>，
+      一行排完所有动作；点其中任意一个，结果框在旁边弹出。三种排布在「宽度 / 高度 / 可读性」之间取不同平衡。
+    </p>
+    <nav class="jump" aria-label="页面导航">
+      <a href="#v-a">A 图标上文字下</a>
+      <a href="#v-b">B 图标文字同排</a>
+      <a href="#v-c">C 纯图标</a>
+      <a href="#result">结果框</a>
+      <a href="#flow">完整流程</a>
+      <a href="#dark">深色模式</a>
+      <a href="#spec">尺寸规范</a>
+    </nav>
+  </header>
+
+  <section id="variants">
+    <h2>一、工具条：三种横排排布</h2>
+    <p class="sec-note">三种都是「一行排完」。差别只在每个按钮内部怎么摆——图标上文字下、图标左文字右、还是只留图标。</p>
+
+    <article class="case" id="v-a">
+      <div class="case-head">
+        <h3>方案 A · 图标在上，文字在下</h3>
+        <span class="tag">推荐</span>
+      </div>
+      <p class="case-desc">Cherry Studio 的默认形态。每个按钮是一个竖排小方块，横着串成一条。</p>
+      <div class="stage">
+        <div class="mock">
+          <p class="mock-text">All notebooks are <mark>beginner friendly! Add your dataset, click “Run All”</mark>, and you'll get a 2x faster finetune.</p>
+          <div class="tb tb-a" role="toolbar" aria-label="划词操作 方案A">
+            <span class="grip" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grip"/></svg></span>
+            <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-translate"/></svg><span>翻译</span></button>
+            <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-explain"/></svg><span>解释</span></button>
+            <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-summary"/></svg><span>总结</span></button>
+            <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refine"/></svg><span>优化</span></button>
+            <span class="tb-sep" aria-hidden="true"></span>
+            <button class="tb-btn is-icon" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg><span class="sr-only">复制</span></button>
+            <button class="tb-btn is-icon" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-more"/></svg><span class="sr-only">更多</span></button>
+          </div>
+        </div>
+      </div>
+      <ul class="pros">
+        <li><span class="up">优点</span> 中文标签完整可读，第一次用就知道每个按钮干什么</li>
+        <li><span class="up">优点</span> 高 47pt、宽约 250pt，点击面积最大</li>
+        <li><span class="down">代价</span> 比纯图标方案高 13pt</li>
+      </ul>
+    </article>
+
+    <article class="case" id="v-b">
+      <div class="case-head">
+        <h3>方案 B · 图标在左，文字在右</h3>
+      </div>
+      <p class="case-desc">Monica 和大多数网页浮动工具栏的形态。最矮，但横向更长。</p>
+      <div class="stage">
+        <div class="mock">
+          <p class="mock-text">All notebooks are <mark>beginner friendly! Add your dataset, click “Run All”</mark>, and you'll get a 2x faster finetune.</p>
+          <div class="tb tb-b" role="toolbar" aria-label="划词操作 方案B">
+            <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-translate"/></svg><span>翻译</span></button>
+            <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-explain"/></svg><span>解释</span></button>
+            <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-summary"/></svg><span>总结</span></button>
+            <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refine"/></svg><span>优化</span></button>
+            <span class="tb-sep" aria-hidden="true"></span>
+            <button class="tb-btn is-icon" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg><span class="sr-only">复制</span></button>
+            <button class="tb-btn is-icon" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-more"/></svg><span class="sr-only">更多</span></button>
+          </div>
+        </div>
+      </div>
+      <ul class="pros">
+        <li><span class="up">优点</span> 只有 34pt 高，几乎不遮挡正文</li>
+        <li><span class="up">优点</span> 横向阅读，动作名一眼扫完</li>
+        <li><span class="down">代价</span> 宽约 320pt，窄窗口里可能贴边</li>
+      </ul>
+    </article>
+
+    <article class="case" id="v-c">
+      <div class="case-head">
+        <h3>方案 C · 纯图标</h3>
+      </div>
+      <p class="case-desc">Cherry Studio 的「紧凑模式」。只留图标，鼠标悬停才提示名称。</p>
+      <div class="stage">
+        <div class="mock">
+          <p class="mock-text">All notebooks are <mark>beginner friendly! Add your dataset, click “Run All”</mark>, and you'll get a 2x faster finetune.</p>
+          <div class="tb tb-c" role="toolbar" aria-label="划词操作 方案C">
+            <button class="tb-btn" type="button" title="翻译"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-translate"/></svg><span class="sr-only">翻译</span></button>
+            <button class="tb-btn" type="button" title="解释"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-explain"/></svg><span class="sr-only">解释</span></button>
+            <button class="tb-btn" type="button" title="总结"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-summary"/></svg><span class="sr-only">总结</span></button>
+            <button class="tb-btn" type="button" title="优化"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refine"/></svg><span class="sr-only">优化</span></button>
+            <span class="tb-sep" aria-hidden="true"></span>
+            <button class="tb-btn" type="button" title="复制"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg><span class="sr-only">复制</span></button>
+            <button class="tb-btn" type="button" title="更多"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-more"/></svg><span class="sr-only">更多</span></button>
+          </div>
+        </div>
+      </div>
+      <ul class="pros">
+        <li><span class="up">优点</span> 只有 37pt 高、约 210pt 宽，最不打扰</li>
+        <li><span class="down">代价</span> 新用户要记图标含义，可发现性最弱</li>
+        <li><span class="up">用法</span> 适合做成「A 的紧凑开关」，而不是唯一形态</li>
+      </ul>
+    </article>
+  </section>
+
+  <section id="result">
+    <h2>二、结果框</h2>
+    <p class="sec-note">点完动作后，结果框贴着工具条下方弹出（Cherry Studio 叫「跟随工具栏」）。两种信息密度，看你要不要顶部那行元信息。</p>
+
+    <article class="case">
+      <div class="case-head">
+        <h3>样式 1 · 带标题栏的卡片</h3>
+        <span class="tag">推荐</span>
+      </div>
+      <p class="case-desc">顶部一行：动作徽章 + 模型名 + 关闭；底部一行：复制 / 重试 / 完成。信息完整，一眼知道是谁答的。</p>
+      <div class="stage">
+        <div class="mock">
+          <div class="result" role="group" aria-label="翻译结果">
+            <div class="result-head">
+              <span class="badge">翻译成中文</span>
+              <span class="result-model">gemini-3.8-flash</span>
+              <span class="spacer"></span>
+              <button class="icon-btn" type="button" aria-label="关闭"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+            </div>
+            <div class="result-body">
+              <p>所有 Notebook 都适合新手使用！导入你的数据集，点击「全部运行」，就能得到一个快 2 倍的微调模型，可导出为 GGUF、Ollama、vLLM，或上传到 Hugging Face。</p>
+            </div>
+            <div class="result-foot">
+              <button class="btn btn-primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>复制</button>
+              <button class="btn btn-ghost" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg>重试</button>
+              <span class="spacer"></span>
+              <button class="btn btn-ghost" type="button">完成</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="pros">
+        <li>徽章用主色 11% 底 + 主色字，比纯黑标题更轻</li>
+        <li>模型名 10.5pt 三级灰，够看清但不抢戏</li>
+        <li>底部工具栏用 0.5pt 分隔线 + 极浅底色，和正文分开</li>
+      </ul>
+    </article>
+
+    <article class="case">
+      <div class="case-head">
+        <h3>样式 2 · 极简，无标题栏</h3>
+      </div>
+      <p class="case-desc">只有一行小字说明动作，正文直接开始，底部动作贴着内容走。更安静，但少了模型信息。</p>
+      <div class="stage">
+        <div class="mock">
+          <div class="result-plain" role="group" aria-label="翻译结果 极简样式">
+            <div class="rp-top">
+              <span class="rp-label">翻译成中文</span>
+              <span class="spacer"></span>
+              <button class="icon-btn" type="button" aria-label="关闭"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+            </div>
+            <p class="rp-text">所有 Notebook 都适合新手使用！导入你的数据集，点击「全部运行」，就能得到一个快 2 倍的微调模型，可导出为 GGUF、Ollama、vLLM，或上传到 Hugging Face。</p>
+            <div class="rp-foot">
+              <button class="btn btn-ghost" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>复制</button>
+              <button class="btn btn-ghost" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg>重试</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="pros">
+        <li>少一层视觉分割，正文占比更高</li>
+        <li>复制按钮不再是蓝色主按钮，降低「必须点它」的压迫感</li>
+      </ul>
+    </article>
+  </section>
+
+  <section id="flow">
+    <h2>三、完整流程 · 可以点</h2>
+    <p class="sec-note">点工具条里任意一个动作，结果框会在下方展开；点「完成」或右上角叉号收起。这就是真实交互节奏。</p>
+    <div class="flow-stage" data-flow>
+      <div class="flow-inner">
+        <p class="mock-text">All notebooks are <mark>beginner friendly! Add your dataset, click “Run All”</mark>, and you'll get a 2x faster finetune.</p>
+        <div class="tb tb-a" role="toolbar" aria-label="划词操作 演示">
+          <span class="grip" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grip"/></svg></span>
+          <button class="tb-btn" type="button" data-pick="翻译成中文" data-result="所有 Notebook 都适合新手使用！导入你的数据集，点击「全部运行」，就能得到一个快 2 倍的微调模型，可导出为 GGUF、Ollama、vLLM，或上传到 Hugging Face。"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-translate"/></svg><span>翻译</span></button>
+          <button class="tb-btn" type="button" data-pick="解释这段" data-result="Unsloth 是一个让模型微调变快的开源工具。这句话在说：即使你没有微调经验也能上手——把数据准备好、点一下运行，训练速度就比常规方案快一倍，产物还能直接导成常见推理格式。"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-explain"/></svg><span>解释</span></button>
+          <button class="tb-btn" type="button" data-pick="总结要点" data-result="1. 面向新手，无需微调经验；&#10;2. 导入数据集后一键运行；&#10;3. 训练速度提升约 2 倍；&#10;4. 产物可导出为 GGUF / Ollama / vLLM，或上传 Hugging Face。"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-summary"/></svg><span>总结</span></button>
+          <button class="tb-btn" type="button" data-pick="优化表达" data-result="这些 Notebook 对新手非常友好。导入数据集并点击「全部运行」后，你会得到一个训练速度快一倍的微调模型，可直接导出为 GGUF、Ollama 或 vLLM 格式，也能上传至 Hugging Face。"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refine"/></svg><span>优化</span></button>
+          <span class="tb-sep" aria-hidden="true"></span>
+          <button class="tb-btn is-icon" type="button" data-pick="已复制" data-result="原文已复制到剪贴板。"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg><span class="sr-only">复制</span></button>
+        </div>
+
+        <div class="result" hidden>
+          <div class="result-head">
+            <span class="badge" data-badge>翻译成中文</span>
+            <span class="result-model">gemini-3.8-flash · global</span>
+            <span class="spacer"></span>
+            <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="result-body">
+            <p data-body>点上面任意一个动作试试。</p>
+          </div>
+          <div class="result-foot">
+            <button class="btn btn-primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>复制</button>
+            <button class="btn btn-ghost" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg>重试</button>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost" type="button" data-close>完成</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="hint">真实实现里，工具条跟随选区右下角出现，结果框在工具条下方 8pt 处展开，宽度 380–520pt 自适应，超出屏幕则翻到选区上方。</p>
+  </section>
+
+  <section id="dark">
+    <h2>四、深色模式</h2>
+    <p class="sec-note">工具条用半透明深灰 + 细白描边，结果框用比背景亮一档的深灰。不用纯黑，否则浮起来会像一块洞。</p>
+    <div class="stage dark">
+      <div class="mock">
+        <p class="mock-text">All notebooks are <mark>beginner friendly! Add your dataset, click “Run All”</mark>, and you'll get a 2x faster finetune.</p>
+        <div class="tb tb-a dark-tb" role="toolbar" aria-label="划词操作 深色">
+          <span class="grip" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grip"/></svg></span>
+          <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-translate"/></svg><span>翻译</span></button>
+          <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-explain"/></svg><span>解释</span></button>
+          <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-summary"/></svg><span>总结</span></button>
+          <button class="tb-btn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refine"/></svg><span>优化</span></button>
+          <span class="tb-sep" aria-hidden="true"></span>
+          <button class="tb-btn is-icon" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg><span class="sr-only">复制</span></button>
+          <button class="tb-btn is-icon" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-more"/></svg><span class="sr-only">更多</span></button>
+        </div>
+
+        <div class="result dark-card">
+          <div class="result-head">
+            <span class="badge">翻译成中文</span>
+            <span class="result-model">gemini-3.8-flash</span>
+            <span class="spacer"></span>
+            <button class="icon-btn" type="button" aria-label="关闭"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="result-body">
+            <p>所有 Notebook 都适合新手使用！导入你的数据集，点击「全部运行」，就能得到一个快 2 倍的微调模型，可导出为 GGUF、Ollama、vLLM，或上传到 Hugging Face。</p>
+          </div>
+          <div class="result-foot">
+            <button class="btn btn-primary" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>复制</button>
+            <button class="btn btn-ghost" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg>重试</button>
+            <span class="spacer"></span>
+            <button class="btn btn-ghost" type="button">完成</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="spec">
+    <h2>五、尺寸规范</h2>
+    <p class="sec-note">这套值直接对应 SwiftUI 的 padding / cornerRadius / font，选定方案后按表落地就行。</p>
+    <table>
+      <caption>方案 A（图标上文字下）为主，B / C 只列差异项</caption>
+      <thead>
+        <tr><th scope="col">项</th><th scope="col">值</th><th scope="col">说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>工具条高度</td><td class="num">47 pt</td><td>A 方案；B 为 34 pt，C 为 37 pt</td></tr>
+        <tr><td>工具条宽度</td><td class="num">≈250 pt</td><td>4 动作 + 分隔 + 2 图标；动作数变化时自然伸缩</td></tr>
+        <tr><td>工具条圆角</td><td class="num">11 pt</td><td>连续圆角（continuous）</td></tr>
+        <tr><td>工具条内距</td><td class="num">4 pt</td><td>四周等距</td></tr>
+        <tr><td>动作按钮尺寸</td><td class="num">47 × 39 pt</td><td>A 方案单按钮；间距 1 pt</td></tr>
+        <tr><td>按钮圆角</td><td class="num">7 pt</td><td>hover 底色圆角</td></tr>
+        <tr><td>图标尺寸</td><td class="num">15 × 15 pt</td><td>线宽 1.7，圆头端点</td></tr>
+        <tr><td>标签字号</td><td class="num">10.5 pt</td><td>Medium 字重，图标下间距 2 pt</td></tr>
+        <tr><td>悬停底色</td><td class="num">黑 7.5%</td><td>深色模式改白 10%</td></tr>
+        <tr><td>工具条阴影</td><td class="num">0 8 22 -8 / 30%</td><td>外加 0.5 pt 描边，模拟系统浮层</td></tr>
+        <tr><td>工具条背景</td><td class="num">白 94%</td><td>深色模式：深灰 92%，均带背景模糊</td></tr>
+        <tr><td>结果框宽度</td><td class="num">380–520 pt</td><td>随内容自适应，上限 520</td></tr>
+        <tr><td>结果框圆角</td><td class="num">13 pt</td><td>比工具条大 2 pt，形成层级</td></tr>
+        <tr><td>结果框内距</td><td class="num">13 pt</td><td>标题栏 11 / 13</td></tr>
+        <tr><td>结果正文字号</td><td class="num">13 pt</td><td>行高 1.7，字距 -0.004em</td></tr>
+        <tr><td>动作徽章</td><td class="num">11.5 pt</td><td>Semibold，主色 11% 底 + 主色字，圆角 6 pt</td></tr>
+        <tr><td>模型名</td><td class="num">10.5 pt</td><td>三级灰，等宽数字</td></tr>
+        <tr><td>主色</td><td><span class="swatch" style="background:#0A84FF"></span>#0A84FF</td><td>复制按钮、徽章、选中高亮</td></tr>
+        <tr><td>正文色</td><td><span class="swatch" style="background:#1D1D1F"></span>#1D1D1F</td><td>浅色模式</td></tr>
+        <tr><td>结果框阴影</td><td class="num">0 22 52 -16 / 42%</td><td>比工具条更沉，体现它是「主内容」</td></tr>
+        <tr><td>弹出偏移</td><td class="num">8 pt</td><td>结果框相对工具条下沿</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    NovaBar · 划词工具条设计稿 · 代码未改动，等选定方案后落地 SwiftUI
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    var flow = document.querySelector('[data-flow]');
+    if (!flow) return;
+
+    var panel = flow.querySelector('.result');
+    var badge = flow.querySelector('[data-badge]');
+    var body = flow.querySelector('[data-body]');
+
+    flow.querySelectorAll('[data-pick]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        badge.textContent = btn.getAttribute('data-pick');
+        var text = btn.getAttribute('data-result') || '';
+        body.textContent = text;
+        panel.hidden = false;
+      });
+    });
+
+    flow.querySelectorAll('[data-close]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        panel.hidden = true;
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>

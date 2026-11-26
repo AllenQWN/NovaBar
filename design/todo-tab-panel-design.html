@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaBar 面板 · Tab 方案（To-do 为主）</title>
+<style>
+  :root{
+    --bg:#F5F5F7;--text:#1D1D1F;--text2:#6E6E73;--text3:#AEAEB2;
+    --line:rgba(0,0,0,.08);--hairline:rgba(0,0,0,.075);--fill:rgba(0,0,0,.055);
+    --accent:#0A84FF;--orange:#FF9F0A;--red:#FF3B30;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC",sans-serif;
+    font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1020px;margin:0 auto;padding:56px 32px 96px}
+  @media (max-width:720px){ .wrap{padding:32px 18px 64px} }
+
+  .head{margin-bottom:44px}
+  .kicker{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  h1{font-size:30px;line-height:1.25;letter-spacing:-.6px;margin:0 0 12px;font-weight:700}
+  .lede{font-size:15px;color:var(--text2);margin:0;max-width:680px}
+
+  section{margin-top:52px}
+  h2{font-size:19px;letter-spacing:-.3px;margin:0 0 6px;font-weight:650;display:flex;align-items:baseline;gap:10px}
+  h2 .tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;background:rgba(10,132,255,.12);color:#0A6FD8}
+  .sub{color:var(--text2);font-size:13.5px;margin:0 0 24px;max-width:720px}
+
+  .judge{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:14px}
+  .judge-item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .judge-item .n{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.06em;margin-bottom:6px}
+  .judge-item h3{font-size:14px;margin:0 0 4px;font-weight:600}
+  .judge-item p{margin:0;font-size:13px;color:var(--text2);line-height:1.55}
+
+  .demo-area{
+    display:flex;gap:36px;align-items:flex-start;flex-wrap:wrap;
+    background:linear-gradient(160deg,#EDEDF0 0%,#E4E4E8 100%);
+    border-radius:16px;padding:40px 32px;border:1px solid rgba(0,0,0,.05);
+  }
+  @media (max-width:820px){ .demo-area{padding:26px 16px;gap:24px} }
+
+  /* ===== 面板 ===== */
+  .panel{
+    width:320px;flex:none;background:#fff;border-radius:12px;
+    box-shadow:0 1px 3px rgba(0,0,0,.10),0 14px 40px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.05);
+    overflow:hidden;
+  }
+  .p-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px}
+  .brand{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:650;letter-spacing:-.1px}
+  .brand svg{width:14px;height:14px;color:var(--accent)}
+  .head-right{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text3)}
+  .refresh{width:20px;height:20px;border-radius:5px;border:none;background:transparent;color:var(--text3);display:grid;place-items:center;cursor:pointer;transition:background .12s}
+  .refresh:hover{background:var(--fill);color:var(--text2)}
+  .refresh svg{width:13px;height:13px}
+
+  /* Tab */
+  .tabs{display:flex;gap:2px;margin:0 16px 12px;padding:2px;background:var(--fill);border-radius:7px}
+  .tab{
+    flex:1;height:26px;border:none;background:transparent;border-radius:5.5px;
+    font-family:inherit;font-size:12px;font-weight:500;color:var(--text2);
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;
+    transition:background .16s,color .16s,box-shadow .16s;
+  }
+  .tab:hover:not(.on){color:var(--text)}
+  .tab.on{
+    background:#fff;color:var(--text);font-weight:600;
+    box-shadow:0 1px 2px rgba(0,0,0,.10),0 0 0 .5px rgba(0,0,0,.04);
+  }
+  .badge{
+    font-size:10px;font-weight:650;padding:0 5px;height:15px;line-height:15px;
+    border-radius:7.5px;background:rgba(10,132,255,.14);color:#0A6FD8;
+    font-variant-numeric:tabular-nums;transition:background .16s,color .16s;
+  }
+  .tab.on .badge{background:var(--accent);color:#fff}
+  .badge.zero{background:rgba(0,0,0,.07);color:var(--text3)}
+  .tab.on .badge.zero{background:rgba(0,0,0,.10);color:var(--text2)}
+
+  /* pane 高度动画容器 */
+  .pane-wrap{
+    position:relative;overflow:hidden;
+    transition:height .24s cubic-bezier(.32,.72,0,1);
+  }
+  .pane{position:absolute;top:0;left:0;right:0}
+  .pane[hidden]{display:none}
+
+  /* 紧凑用量条 */
+  .mu{
+    display:flex;align-items:center;gap:6px;width:100%;
+    margin:0 0 10px;padding:5px 10px;height:28px;
+    border:none;border-radius:7px;background:rgba(0,0,0,.032);
+    font-family:inherit;cursor:pointer;text-align:left;
+    transition:background .13s;
+  }
+  .mu:hover{background:rgba(0,0,0,.06)}
+  .mu-amount{font-size:12.5px;font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+  .mu-total{font-size:10.5px;color:var(--text3);font-variant-numeric:tabular-nums}
+  .mu-bar{flex:1;height:3px;border-radius:1.5px;background:rgba(0,0,0,.085);overflow:hidden;margin:0 3px}
+  .mu-bar i{display:block;height:100%;border-radius:1.5px;background:var(--orange)}
+  .mu-pct{font-size:11px;font-weight:650;color:var(--orange);font-variant-numeric:tabular-nums}
+  .mu-go{font-size:9px;color:var(--text3);flex:none}
+
+  /* To-do */
+  .todo{padding:0 16px 10px}
+  .todo-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .todo-title{font-size:11px;font-weight:650;color:var(--text2);letter-spacing:.04em;text-transform:uppercase}
+  .todo-count{font-size:11px;color:var(--text3);font-variant-numeric:tabular-nums}
+
+  .add-row{
+    width:100%;height:32px;border:none;border-radius:8px;background:var(--fill);
+    padding:0 10px;font-size:12.5px;color:var(--text);font-family:inherit;
+    margin-bottom:6px;outline:none;transition:background .12s,box-shadow .12s;
+  }
+  .add-row::placeholder{color:var(--text3)}
+  .add-row:focus{background:#fff;box-shadow:0 0 0 1.5px rgba(10,132,255,.5)}
+
+  .list{list-style:none;margin:0;padding:0;max-height:150px;overflow-y:auto}
+  .list::-webkit-scrollbar{width:6px}
+  .list::-webkit-scrollbar-thumb{background:rgba(0,0,0,.16);border-radius:3px}
+  .list::-webkit-scrollbar-track{background:transparent}
+
+  .task{display:flex;align-items:center;gap:9px;height:30px;padding:0 2px;border-radius:6px;transition:background .12s;animation:fadeIn .18s ease-out}
+  .task:hover{background:rgba(0,0,0,.028)}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+
+  .cb{
+    width:14px;height:14px;flex:none;border-radius:4px;border:1.5px solid rgba(0,0,0,.22);
+    background:transparent;cursor:pointer;position:relative;padding:0;transition:background .14s,border-color .14s;
+  }
+  .cb:hover{border-color:var(--accent)}
+  .cb.checked{background:var(--accent);border-color:var(--accent)}
+  .cb.checked::after{content:"";position:absolute;left:3.6px;top:1.4px;width:4px;height:7.5px;border:solid #fff;border-width:0 1.8px 1.8px 0;transform:rotate(42deg)}
+
+  .txt{flex:1;font-size:12.5px;color:var(--text);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .task.done .txt{color:var(--text3);text-decoration:line-through;text-decoration-color:rgba(0,0,0,.22)}
+  .time{font-size:10.5px;color:var(--text3);flex:none;font-variant-numeric:tabular-nums}
+
+  .del{width:18px;height:18px;flex:none;border:none;background:transparent;border-radius:4px;color:var(--text3);font-size:11px;cursor:pointer;opacity:0;transition:opacity .12s,background .12s;display:grid;place-items:center;padding:0}
+  .task:hover .del{opacity:1}
+  .del:hover{background:rgba(0,0,0,.06);color:var(--red)}
+
+  .done-head{display:flex;align-items:center;gap:8px;margin:10px 0 4px}
+  .done-title{font-size:10.5px;color:var(--text3);letter-spacing:.02em;white-space:nowrap}
+  .done-line{flex:1;height:.5px;background:var(--hairline)}
+  .archive-link{
+    font-family:inherit;font-size:10.5px;color:var(--text3);border:none;background:transparent;
+    cursor:pointer;padding:1px 4px;border-radius:4px;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:1px;transition:background .12s,color .12s;
+  }
+  .archive-link:hover{background:rgba(0,0,0,.05);color:var(--text2)}
+
+  /* 归档视图 */
+  .arch-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;height:22px}
+  .arch-back{
+    font-family:inherit;font-size:11.5px;color:var(--accent);border:none;background:transparent;
+    cursor:pointer;padding:2px 6px 2px 2px;border-radius:5px;display:inline-flex;align-items:center;gap:1px;
+    transition:background .12s;
+  }
+  .arch-back:hover{background:rgba(10,132,255,.09)}
+  .arch-title{font-size:11px;font-weight:650;color:var(--text2);letter-spacing:.04em;text-transform:uppercase}
+  .arch-hint{font-size:11px;color:var(--text3);line-height:1.5;margin:10px 0 0;padding-top:9px;border-top:.5px solid var(--hairline)}
+  .arch-clear{
+    font-family:inherit;font-size:11px;color:var(--text3);border:none;background:transparent;
+    cursor:pointer;padding:3px 7px;border-radius:5px;margin-top:8px;transition:background .12s,color .12s;
+  }
+  .arch-clear:hover{background:rgba(255,59,48,.08);color:var(--red)}
+
+  .empty{padding:14px 4px;font-size:12px;color:var(--text3);text-align:center}
+
+  /* 用量 pane */
+  .usage{padding:2px 16px 16px}
+  .u-row{display:flex;align-items:baseline;gap:6px}
+  .amount{font-size:30px;font-weight:600;letter-spacing:-1.2px;font-variant-numeric:tabular-nums;line-height:1.15}
+  .total{font-size:13px;color:var(--text3);letter-spacing:-.2px}
+  .pct{margin-left:auto;font-size:14px;font-weight:600;color:var(--orange);font-variant-numeric:tabular-nums}
+  .bar{height:4px;border-radius:2px;background:rgba(0,0,0,.075);margin:10px 0 9px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:2px;background:var(--orange)}
+  .u-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--text3)}
+
+  .detail{margin-top:16px;padding-top:14px;border-top:.5px solid var(--hairline)}
+  .d-row{display:flex;justify-content:space-between;align-items:baseline;height:26px;font-size:12px}
+  .d-row span:first-child{color:var(--text2)}
+  .d-row span:last-child{font-weight:500;font-variant-numeric:tabular-nums}
+
+  .p-actions{display:flex;align-items:center;gap:4px;padding:9px 16px}
+  .act{border:none;background:transparent;font-family:inherit;font-size:12px;color:var(--text2);padding:4px 8px;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:3px;transition:background .12s,color .12s}
+  .act:hover{background:var(--fill);color:var(--text)}
+  .act.link{color:var(--accent);font-weight:500}
+  .act.link:hover{background:rgba(10,132,255,.09)}
+  .act svg{width:10px;height:10px}
+  .spacer{margin-left:auto}
+
+  /* 标注 */
+  .annot{flex:1;min-width:250px;display:flex;flex-direction:column;gap:15px}
+  .annot-item{display:flex;gap:11px;align-items:flex-start}
+  .annot-num{width:20px;height:20px;flex:none;border-radius:50%;background:rgba(10,132,255,.12);color:#0A6FD8;font-size:11px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+  .annot-item h4{margin:0 0 2px;font-size:13px;font-weight:600}
+  .annot-item p{margin:0;font-size:12.5px;color:var(--text2);line-height:1.5}
+  .annot-item code{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:11.5px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px}
+
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:1px solid var(--line);background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:620px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:600;font-size:12px;color:var(--text2);background:#FAFAFB;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  .ok{color:#1B8A3A;font-weight:600}
+  .warn{color:#B45309;font-weight:600}
+  .spec td:first-child{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px;color:#0A6FD8;white-space:nowrap}
+  .spec td:nth-child(2){color:var(--text2);white-space:nowrap}
+  .spec td:last-child{font-family:"SF Mono",ui-monospace,Menlo,monospace;font-size:12px}
+
+  .note{display:flex;gap:12px;align-items:flex-start;background:rgba(10,132,255,.055);border:1px solid rgba(10,132,255,.16);border-radius:10px;padding:14px 16px;margin-top:18px;font-size:13px;color:#1D3A5C;line-height:1.6}
+  .note svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--accent)}
+  .note strong{font-weight:650}
+
+  .states{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+  .state-box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+  .state-box h4{margin:0 0 10px;font-size:12.5px;font-weight:650;color:var(--text2)}
+  .state-inner{border:.5px solid var(--hairline);border-radius:8px;padding:10px}
+
+  footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);color:var(--text3);font-size:12.5px}
+
+  @media print{
+    body{background:#fff}
+    .wrap{max-width:none;padding:0}
+    .demo-area{background:#fafafa;border:1px solid #ddd;break-inside:avoid}
+    .panel{box-shadow:none;border:1px solid #ddd}
+    .pane-wrap{transition:none}
+    section{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" viewBox="0 0 24 24" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z" fill="currentColor"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor" opacity=".55"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v6M12 7.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+  <header class="head">
+    <div class="kicker">NovaBar · 面板改版</div>
+    <h1>Tab 切换，To-do 做主角</h1>
+    <p class="lede">打开面板默认落在 To-do，用量退到第二个 tab。为了让用量不至于「藏没了」，在 To-do 顶部留一条紧凑用量状态——点它就跳过去。下面可以真实点击切换。</p>
+  </header>
+
+  <!-- 设计要点 -->
+  <section>
+    <h2>四个决定</h2>
+    <p class="sub">To-do 当主 tab 之后，有三个新问题要一起解决。</p>
+    <div class="judge">
+      <div class="judge-item">
+        <div class="n">决定 01</div>
+        <h3>Tab 用分段控件，不用下划线</h3>
+        <p>320 宽下，两段各 144pt，分段控件（segmented）是 macOS 原生语汇，选中态白底浮起，一眼看清「现在在哪」。下划线 tab 更轻但辨识度低。</p>
+      </div>
+      <div class="judge-item">
+        <div class="n">决定 02</div>
+        <h3>To-do tab 上带未完成角标</h3>
+        <p><code>To-do 3</code>，数字是未完成数。切到用量 tab 时，角标还在，你依然知道手上有几件事。全部完成时角标变灰显示 0，不抢注意力。</p>
+      </div>
+      <div class="judge-item">
+        <div class="n">决定 03</div>
+        <h3>用量不藏，压成一行</h3>
+        <p>To-do 顶部一条 28pt 的紧凑状态：<code>$167.56 / $200</code> + 细进度条 + <code>84%</code>。点一下切到用量 tab。看一眼就够的信息，不该占一个 tab 的注意力。</p>
+      </div>
+      <div class="judge-item">
+        <div class="n">决定 04</div>
+        <h3>切换时高度平滑过渡</h3>
+        <p>两个 tab 内容高度不同（To-do 约 440，用量约 350）。切换用 240ms 高度动画，不用瞬间跳变。NSPopover 的 contentSize 可以跟着做。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 原型 -->
+  <section>
+    <h2>可交互原型 <span class="tag">点 tab 试试</span></h2>
+    <p class="sub">To-do tab 里能勾选、能输入回车加任务、hover 出行尾删除。点顶部那条用量可以跳到用量 tab。</p>
+
+    <div class="demo-area">
+      <div class="panel">
+        <div class="p-head">
+          <span class="brand">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sparkle"/></svg>
+            NovaBar
+          </span>
+          <span class="head-right">
+            0 sec
+            <button class="refresh" aria-label="刷新"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          </span>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button class="tab on" role="tab" data-tab="todo" aria-selected="true">
+            To-do <span class="badge" id="tabBadge">3</span>
+          </button>
+          <button class="tab" role="tab" data-tab="usage" aria-selected="false">
+            用量
+          </button>
+        </div>
+
+        <div class="pane-wrap" id="paneWrap">
+
+          <!-- To-do pane -->
+          <div class="pane" id="paneTodo" role="tabpanel">
+            <div class="todo" id="todoMain">
+              <button class="mu" id="miniUsage" aria-label="切到用量">
+                <span class="mu-amount">$167.56</span>
+                <span class="mu-total">/ $200</span>
+                <span class="mu-bar"><i style="width:84%"></i></span>
+                <span class="mu-pct">84%</span>
+                <svg class="mu-go" viewBox="0 0 24 24" aria-hidden="true" style="width:9px;height:9px"><use href="#i-chev"/></svg>
+              </button>
+
+              <div class="todo-head">
+                <span class="todo-title">To-do</span>
+                <span class="todo-count" id="counter">1 / 4</span>
+              </div>
+
+              <input class="add-row" id="addInput" placeholder="+ 添加任务，回车保存" autocomplete="off">
+
+              <ul class="list" id="openList">
+                <li class="task">
+                  <button class="cb" aria-label="完成"></button>
+                  <span class="txt">写周报，把截图功能进度补上</span>
+                  <button class="del" aria-label="删除">✕</button>
+                </li>
+                <li class="task">
+                  <button class="cb" aria-label="完成"></button>
+                  <span class="txt">回复 Allen 的邮件</span>
+                  <button class="del" aria-label="删除">✕</button>
+                </li>
+                <li class="task">
+                  <button class="cb" aria-label="完成"></button>
+                  <span class="txt">给 To-do 加归档逻辑</span>
+                  <button class="del" aria-label="删除">✕</button>
+                </li>
+              </ul>
+
+              <div class="done-head">
+                <span class="done-title">已完成 · <span id="doneCount">1</span></span>
+                <span class="done-line"></span>
+                <button class="archive-link" id="archiveLink">归档 <span id="archCount">12</span> ›</button>
+              </div>
+
+              <ul class="list" id="doneList">
+                <li class="task done">
+                  <button class="cb checked" aria-label="取消完成"></button>
+                  <span class="txt">提交 PR</span>
+                  <span class="time">3 天前</span>
+                  <button class="del" aria-label="删除">✕</button>
+                </li>
+              </ul>
+            </div>
+
+            <!-- 归档视图 -->
+            <div class="todo" id="archiveView" hidden>
+              <div class="arch-head">
+                <button class="arch-back" id="archBack">‹ 返回</button>
+                <span class="arch-title">归档 · <span id="archTotal">12</span></span>
+              </div>
+              <ul class="list" style="max-height:196px">
+                <li class="task done"><span class="cb checked"></span><span class="txt">提交 PR #482</span><span class="time">11 月 8 日</span></li>
+                <li class="task done"><span class="cb checked"></span><span class="txt">改截图工具条排版</span><span class="time">11 月 6 日</span></li>
+                <li class="task done"><span class="cb checked"></span><span class="txt">写取字方案</span><span class="time">11 月 5 日</span></li>
+                <li class="task done"><span class="cb checked"></span><span class="txt">对齐设计规范</span><span class="time">11 月 3 日</span></li>
+                <li class="task done"><span class="cb checked"></span><span class="txt">修钥匙串读取</span><span class="time">11 月 1 日</span></li>
+              </ul>
+              <p class="arch-hint">完成满 7 天的任务自动进来，不占 To-do 空间。这里只读，想找回就取消勾选前先恢复。</p>
+              <button class="arch-clear" id="archClear">清空归档</button>
+            </div>
+          </div>
+
+          <!-- 用量 pane -->
+          <div class="pane" id="paneUsage" role="tabpanel" hidden>
+            <div class="usage">
+              <div class="u-row">
+                <span class="amount">$167.56</span>
+                <span class="total">/ $200</span>
+                <span class="pct">84%</span>
+              </div>
+              <div class="bar"><i style="width:84%"></i></div>
+              <div class="u-meta">
+                <span>12 月 1 日重置 · enterprise</span>
+                <span>剩余 $32.44</span>
+              </div>
+
+              <div class="detail">
+                <div class="d-row"><span>本月已用</span><span>$167.56</span></div>
+                <div class="d-row"><span>剩余额度</span><span>$32.44</span></div>
+                <div class="d-row"><span>重置日期</span><span>12 月 1 日</span></div>
+                <div class="d-row"><span>套餐</span><span>enterprise</span></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div style="height:.5px;background:var(--hairline)"></div>
+
+        <div class="p-actions">
+          <button class="act link">Dashboard <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-external"/></svg></button>
+          <button class="act">设置</button>
+          <button class="act spacer">退出</button>
+        </div>
+      </div>
+
+      <div class="annot">
+        <div class="annot-item">
+          <span class="annot-num">1</span>
+          <div>
+            <h4>Tab 就在 header 下面</h4>
+            <p>不占额外一整行，紧贴品牌行下方。左右 16pt 内距，与内容对齐。</p>
+          </div>
+        </div>
+        <div class="annot-item">
+          <span class="annot-num">2</span>
+          <div>
+            <h4>角标 = 未完成数</h4>
+            <p>勾掉一条就减一。切到用量 tab 时这个数字还在，不会失忆。</p>
+          </div>
+        </div>
+        <div class="annot-item">
+          <span class="annot-num">3</span>
+          <div>
+            <h4>用量压成一行</h4>
+            <p>金额 + 细进度条 + 百分比，28pt 高。这是「扫一眼」能承载的全部信息量，再多就该去用量 tab。</p>
+          </div>
+        </div>
+        <div class="annot-item">
+          <span class="annot-num">4</span>
+          <div>
+            <h4>用量 tab 展开明细</h4>
+            <p>既然专门切过来了，就给足信息：大数字 + 进度条 + 本月已用 / 剩余 / 重置日 / 套餐四行。</p>
+          </div>
+        </div>
+        <div class="annot-item">
+          <span class="annot-num">5</span>
+          <div>
+            <h4>底部操作行两个 tab 共用</h4>
+            <p>Dashboard / 设置 / 退出 固定在底部，不跟着切。位置稳定，肌肉记忆不会乱。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><strong>高度：</strong>To-do tab 约 <strong>440pt</strong>（列表封顶 150，内部滚动），用量 tab 约 <strong>350pt</strong>。切换时容器做 240ms 高度过渡，两个 tab 之间不会「啪」地跳。</div>
+    </div>
+  </section>
+
+  <!-- 状态 -->
+  <section>
+    <h2>三个关键状态</h2>
+    <p class="sub">角标和空状态是最容易被忘的两处。</p>
+    <div class="states">
+      <div class="state-box">
+        <h4>To-do 空 · 角标归零</h4>
+        <div class="state-inner">
+          <div class="tabs" style="margin:0 0 10px">
+            <button class="tab on">To-do <span class="badge zero">0</span></button>
+            <button class="tab">用量</button>
+          </div>
+          <input class="add-row" placeholder="+ 添加任务，回车保存" readonly style="margin-bottom:8px">
+          <div class="empty">还没有任务，在上面输入框敲回车</div>
+        </div>
+      </div>
+      <div class="state-box">
+        <h4>全部完成</h4>
+        <div class="state-inner">
+          <div class="tabs" style="margin:0 0 10px">
+            <button class="tab on">To-do <span class="badge zero">0</span></button>
+            <button class="tab">用量</button>
+          </div>
+          <div class="empty" style="padding:10px 4px">都做完了，今天可以收工</div>
+          <div class="done-head">
+            <span class="done-title">已完成 · 3</span>
+            <span class="done-line"></span>
+            <button class="archive-link">归档 12 ›</button>
+          </div>
+          <div class="task done" style="height:26px"><span class="cb checked"></span><span class="txt">写周报</span><span class="time">刚刚</span></div>
+          <div class="task done" style="height:26px"><span class="cb checked"></span><span class="txt">回复邮件</span><span class="time">1 天前</span></div>
+        </div>
+      </div>
+      <div class="state-box">
+        <h4>用量告急</h4>
+        <div class="state-inner">
+          <button class="mu" style="margin-bottom:0;background:rgba(255,59,48,.06)">
+            <span class="mu-amount">$196.20</span>
+            <span class="mu-total">/ $200</span>
+            <span class="mu-bar"><i style="width:98%;background:#FF3B30"></i></span>
+            <span class="mu-pct" style="color:#FF3B30">98%</span>
+          </button>
+          <p style="font-size:11px;color:#AEAEB2;margin:8px 0 0;line-height:1.5">超过 90% 时，紧凑条底色转淡红、进度条和百分比转红。不用切 tab 也知道快见底了。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 归档入口 -->
+  <section>
+    <h2>归档在哪里 <span class="tag">已补</span></h2>
+    <p class="sub">上一版我只在文字里提了一句「设置里能看」，没画出来。归档不该藏在设置里——它和「已完成」在语义上是连着的，从「我刚做完的」往下滑一步就该看到「以前做完的」。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>入口</th><th>位置</th><th>理由</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>主入口</strong></td>
+            <td>To-do tab →「已完成 · 1」这一行，右侧 <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px">归档 12 ›</code></td>
+            <td class="ok">就贴在已完成区标题上。滑到底部自然看到，点开在同一块区域里切换，不弹新窗口、不切 tab。</td>
+          </tr>
+          <tr>
+            <td><strong>备份入口</strong></td>
+            <td>设置 → 数据 → 已归档任务</td>
+            <td>给「面板里找不到」和「想一次性清空」的人兜底。同一个数据源，只是另一个视图。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><strong>归档视图长什么样：</strong>上面原型里点「归档 12 ›」就能看到。左上角「‹ 返回」回到 To-do 主视图，中间是只读列表（勾 + 划线 + 归档日期），底部一行「清空归档」，需要点两次确认。<strong>不新建 tab、不弹窗</strong>——复用 To-do 这块面板，只换内容。</div>
+    </div>
+
+    <div class="note" style="background:rgba(0,0,0,.03);border-color:rgba(0,0,0,.08);color:#4A4A4F">
+      <svg viewBox="0 0 24 24" aria-hidden="true" style="color:#8E8E93"><use href="#i-info"/></svg>
+      <div><strong>为什么不做成第三个 tab：</strong>归档是低频操作，一个月可能看一次。给它一个常驻 tab 会稀释 To-do 和用量两个高频入口。做成「已完成」下面的一层，需要时够得着，不需要时完全隐形。</div>
+    </div>
+  </section>
+
+  <!-- 规范 -->
+  <section>
+    <h2>尺寸与样式规范</h2>
+    <div class="table-wrap">
+      <table class="spec">
+        <thead><tr><th>项目</th><th>说明</th><th>值</th></tr></thead>
+        <tbody>
+          <tr><td>面板宽度</td><td>不变</td><td>320pt</td></tr>
+          <tr><td>水平内距</td><td>所有区块</td><td>16pt</td></tr>
+          <tr><td>Tab 容器高度</td><td>含 2pt padding</td><td>30pt</td></tr>
+          <tr><td>Tab 容器圆角</td><td>—</td><td>7pt</td></tr>
+          <tr><td>Tab 容器底色</td><td>—</td><td>rgba(0,0,0,.055)</td></tr>
+          <tr><td>Tab 段高</td><td>—</td><td>26pt</td></tr>
+          <tr><td>Tab 段圆角</td><td>—</td><td>5.5pt</td></tr>
+          <tr><td>Tab 文字</td><td>未选中 / 选中</td><td>12pt / 500 #6E6E73 → 12pt / 600 #1D1D1F</td></tr>
+          <tr><td>Tab 选中底色</td><td>—</td><td>#FFFFFF + 阴影 0 1px 2px rgba(0,0,0,.10)</td></tr>
+          <tr><td>Tab 下边距</td><td>到内容</td><td>12pt</td></tr>
+          <tr><td>角标高度</td><td>—</td><td>15pt，圆角 7.5pt</td></tr>
+          <tr><td>角标文字</td><td>—</td><td>10pt / 650</td></tr>
+          <tr><td>角标配色</td><td>有未完成 / 归零</td><td>蓝底白字 / 灰底灰字</td></tr>
+          <tr><td>紧凑用量条高</td><td>—</td><td>28pt</td></tr>
+          <tr><td>紧凑用量条底色</td><td>默认 / hover / 告急</td><td>rgba(0,0,0,.032) / .06 / rgba(255,59,48,.06)</td></tr>
+          <tr><td>紧凑条金额</td><td>—</td><td>12.5pt / 600</td></tr>
+          <tr><td>紧凑条进度条</td><td>—</td><td>3pt 高，圆角 1.5</td></tr>
+          <tr><td>输入框高度</td><td>—</td><td>32pt，圆角 8pt</td></tr>
+          <tr><td>任务行高度</td><td>—</td><td>30pt</td></tr>
+          <tr><td>Checkbox</td><td>尺寸 / 圆角</td><td>14 × 14pt / 4pt</td></tr>
+          <tr><td>未完成列表最大高</td><td>约 5 条</td><td>150pt（内部滚动）</td></tr>
+          <tr><td>已完成列表最大高</td><td>约 3 条</td><td>90pt（内部滚动）</td></tr>
+          <tr><td>用量 tab 大数字</td><td>—</td><td>30pt / 600 / -1.2px</td></tr>
+          <tr><td>用量明细行高</td><td>—</td><td>26pt</td></tr>
+          <tr><td>面板高度</td><td>To-do / 用量</td><td>约 440pt / 约 350pt</td></tr>
+          <tr><td>切换动画</td><td>高度 + 内容</td><td>240ms cubic-bezier(.32,.72,0,1)</td></tr>
+          <tr><td>勾选动画</td><td>下沉</td><td>180ms ease-out + 3pt 位移</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+      <div><strong>实现提示：</strong>SwiftUI 里用 <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px">@State var tab: PanelTab</code> 加 <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px">.animation(.timingCurve(.32,.72,0,1, duration: 0.24), value: tab)</code>；NSPopover 需要在内容高度变化时同步 <code style="font-family:ui-monospace,Menlo,monospace;font-size:12px">contentSize</code>，否则会截断。</div>
+    </div>
+  </section>
+
+  <footer>
+    NovaBar · Tab 版面板设计稿 · 定稿后改 <span style="font-family:ui-monospace,Menlo,monospace">MenuContentView.swift</span>，新增 <span style="font-family:ui-monospace,Menlo,monospace">TodoStore.swift</span> 管本地数据。
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    var paneWrap = document.getElementById('paneWrap');
+    var paneTodo = document.getElementById('paneTodo');
+    var paneUsage = document.getElementById('paneUsage');
+    var tabs = document.querySelectorAll('.tab');
+    var badge = document.getElementById('tabBadge');
+    var miniUsage = document.getElementById('miniUsage');
+    var openList = document.getElementById('openList');
+    var doneList = document.getElementById('doneList');
+    var input = document.getElementById('addInput');
+    var counter = document.getElementById('counter');
+    var doneCountEl = document.getElementById('doneCount');
+    var current = 'todo';
+    var todoMain = document.getElementById('todoMain');
+    var archiveView = document.getElementById('archiveView');
+    var archiveLink = document.getElementById('archiveLink');
+    var archBack = document.getElementById('archBack');
+    var archClear = document.getElementById('archClear');
+
+    function syncHeight() {
+      var active = current === 'todo' ? paneTodo : paneUsage;
+      paneWrap.style.height = active.getBoundingClientRect().height + 'px';
+    }
+
+    function openArchive() {
+      todoMain.hidden = true;
+      archiveView.hidden = false;
+      syncHeight();
+    }
+
+    function closeArchive() {
+      archiveView.hidden = true;
+      todoMain.hidden = false;
+      syncHeight();
+    }
+
+    archiveLink.addEventListener('click', openArchive);
+    archBack.addEventListener('click', closeArchive);
+    archClear.addEventListener('click', function () {
+      if (archClear.dataset.armed === '1') {
+        archiveView.querySelectorAll('.list .task').forEach(function (el) { el.remove(); });
+        document.getElementById('archCount').textContent = '0';
+        document.getElementById('archTotal').textContent = '0';
+        archClear.textContent = '已清空';
+        archClear.disabled = true;
+        archClear.dataset.armed = '0';
+        syncHeight();
+        return;
+      }
+      archClear.dataset.armed = '1';
+      archClear.textContent = '再点一次确认清空';
+      archClear.style.color = '#FF3B30';
+      setTimeout(function () {
+        if (archClear.disabled) return;
+        archClear.dataset.armed = '0';
+        archClear.textContent = '清空归档';
+        archClear.style.color = '';
+      }, 3000);
+    });
+
+    function switchTab(name) {
+      if (name === current) return;
+      current = name;
+      if (archiveView && !archiveView.hidden) {
+        archiveView.hidden = true;
+        todoMain.hidden = false;
+      }
+      paneTodo.hidden = name !== 'todo';
+      paneUsage.hidden = name !== 'usage';
+      tabs.forEach(function (t) {
+        var on = t.dataset.tab === name;
+        t.classList.toggle('on', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      syncHeight();
+    }
+
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () { switchTab(t.dataset.tab); });
+    });
+
+    miniUsage.addEventListener('click', function () { switchTab('usage'); });
+
+    function updateCounts() {
+      var open = openList.querySelectorAll('.task').length;
+      var done = doneList.querySelectorAll('.task').length;
+      counter.textContent = done + ' / ' + (open + done);
+      doneCountEl.textContent = String(done);
+      badge.textContent = String(open);
+      badge.classList.toggle('zero', open === 0);
+
+      var hint = openList.querySelector('.empty-hint');
+      if (open === 0 && !hint) {
+        var d = document.createElement('li');
+        d.className = 'empty empty-hint';
+        d.textContent = '都做完了，今天可以收工';
+        openList.appendChild(d);
+      } else if (open !== 0 && hint) {
+        hint.remove();
+      }
+      syncHeight();
+    }
+
+    function makeTask(text) {
+      var li = document.createElement('li');
+      li.className = 'task';
+      var cb = document.createElement('button');
+      cb.className = 'cb';
+      cb.setAttribute('aria-label', '完成');
+      var span = document.createElement('span');
+      span.className = 'txt';
+      span.textContent = text;
+      var del = document.createElement('button');
+      del.className = 'del';
+      del.setAttribute('aria-label', '删除');
+      del.textContent = '✕';
+      li.appendChild(cb);
+      li.appendChild(span);
+      li.appendChild(del);
+      return li;
+    }
+
+    document.addEventListener('click', function (e) {
+      var cb = e.target.closest('.cb');
+      if (cb) {
+        var li = cb.closest('.task');
+        var wasDone = li.classList.contains('done');
+        var delBtn = li.querySelector('.del');
+
+        if (wasDone) {
+          li.classList.remove('done');
+          cb.classList.remove('checked');
+          var time = li.querySelector('.time');
+          if (time) time.remove();
+          openList.prepend(li);
+        } else {
+          li.classList.add('done');
+          cb.classList.add('checked');
+          var t = document.createElement('span');
+          t.className = 'time';
+          t.textContent = '刚刚';
+          li.insertBefore(t, delBtn);
+          doneList.prepend(li);
+        }
+        updateCounts();
+        return;
+      }
+
+      var del = e.target.closest('.del');
+      if (del) {
+        del.closest('.task').remove();
+        updateCounts();
+      }
+    });
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      var value = input.value.trim();
+      if (!value) return;
+      openList.prepend(makeTask(value));
+      input.value = '';
+      updateCounts();
+    });
+
+    updateCounts();
+    requestAnimationFrame(syncHeight);
+    window.addEventListener('load', syncHeight);
+    window.addEventListener('resize', syncHeight);
+  })();
+</script>
+
+</body>
+</html>
