@@ -45,6 +45,8 @@ enum TodoFilter: String {
 struct TodoItem: Identifiable, Codable, Equatable {
     let id: UUID
     var text: String
+    /// 详情描述。面板一行放不下，只在详情弹窗里编辑和查看
+    var note: String
     var category: TodoCategory
     var createdAt: Date
     var doneAt: Date?
@@ -53,6 +55,7 @@ struct TodoItem: Identifiable, Codable, Equatable {
     init(
         id: UUID = UUID(),
         text: String,
+        note: String = "",
         category: TodoCategory = .work,
         createdAt: Date = .now,
         doneAt: Date? = nil,
@@ -60,6 +63,7 @@ struct TodoItem: Identifiable, Codable, Equatable {
     ) {
         self.id = id
         self.text = text
+        self.note = note
         self.category = category
         self.createdAt = createdAt
         self.doneAt = doneAt
@@ -67,7 +71,7 @@ struct TodoItem: Identifiable, Codable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, text, category, createdAt, doneAt, archivedAt
+        case id, text, note, category, createdAt, doneAt, archivedAt
     }
 
     /// 旧数据没有 `category` 字段，缺失时归到 `.work`。
@@ -77,6 +81,7 @@ struct TodoItem: Identifiable, Codable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
         text = try container.decode(String.self, forKey: .text)
+        note = try container.decodeIfPresent(String.self, forKey: .note) ?? ""
         category = try container.decodeIfPresent(TodoCategory.self, forKey: .category) ?? .work
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         doneAt = try container.decodeIfPresent(Date.self, forKey: .doneAt)
@@ -95,6 +100,10 @@ struct TodoItem: Identifiable, Codable, Equatable {
 /// 不引入 SwiftData / CoreData，也不建文件。
 @MainActor
 final class TodoStore: ObservableObject {
+    /// 面板和详情弹窗是两个独立 scene，必须共用同一份数据，
+    /// 否则弹窗里改的东西面板看不见
+    static let shared = TodoStore()
+
     /// 完成满 7 天后归档
     static let archiveAfterDays = 7
 
@@ -187,6 +196,21 @@ final class TodoStore: ObservableObject {
         } else {
             items[index].doneAt = .now
         }
+        persist()
+    }
+
+    /// 详情弹窗里的编辑，边改边存。
+    ///
+    /// 标题留空时保留原值：用户清空输入框是想重写，中途那一瞬间的空值
+    /// 不该让任务从列表里消失。
+    func update(_ id: UUID, text: String, note: String, category: TodoCategory) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            items[index].text = trimmed
+        }
+        items[index].note = note
+        items[index].category = category
         persist()
     }
 

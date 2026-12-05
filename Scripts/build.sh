@@ -23,11 +23,18 @@ swiftc "${SWIFTC_FLAGS[@]}" -parse-as-library \
   Sources/NovaBar/DesignTokens.swift \
   Sources/NovaBar/UsageViewModel.swift \
   Sources/NovaBar/TodoStore.swift \
+  Sources/NovaBar/TodoDetailView.swift \
   Sources/NovaBar/BirthdayStore.swift \
   Sources/NovaBar/BirthdayNotifier.swift \
   Sources/NovaBar/BirthdaySettingsView.swift \
-  Sources/NovaBar/NetworkMonitor.swift \
-  Sources/NovaBar/NetworkStore.swift \
+  Sources/NovaBar/Sports/SportsModels.swift \
+  Sources/NovaBar/Sports/SportsCredentials.swift \
+  Sources/NovaBar/Sports/MyWhooshClient.swift \
+  Sources/NovaBar/Sports/SportsCrypto.swift \
+  Sources/NovaBar/Sports/CorosClient.swift \
+  Sources/NovaBar/Sports/SportsSyncStore.swift \
+  Sources/NovaBar/Sports/SportsWebLogin.swift \
+  Sources/NovaBar/Sports/SportsSyncSettingsView.swift \
   Sources/NovaBar/MenuContentView.swift \
   Sources/NovaBar/LoginView.swift \
   Sources/NovaBar/SettingsView.swift \

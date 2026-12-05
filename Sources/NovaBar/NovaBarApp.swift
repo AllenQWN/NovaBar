@@ -8,10 +8,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         QuickActionController.shared.refreshEnabled()
 
-        // 「最近一小时用量」只能靠持续采样自己攒，所以开机就按 30 秒跑，
-        // 不等面板打开——否则每次点开网络 tab 都是一小时从零开始
-        NetworkStore.shared.start(interval: 30)
-
         // 截图全局快捷键
         HotkeyManager.shared.onTrigger = {
             ScreenshotController.shared.start()
@@ -65,6 +61,13 @@ struct NovaBarApp: App {
                 .environmentObject(viewModel)
         }
         .defaultSize(width: 960, height: 660)
+
+        Window("待办详情", id: "todo-detail") {
+            TodoDetailView()
+                .environmentObject(TodoStore.shared)
+        }
+        .defaultSize(width: 420, height: 430)
+        .windowResizability(.contentSize)
 
         Settings {
             SettingsView()

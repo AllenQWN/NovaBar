@@ -5,7 +5,7 @@ import ServiceManagement
 // MARK: - 分页定义
 
 private enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, birthday, account, selection, model, screenshot
+    case general, birthday, account, selection, model, screenshot, sports
 
     var id: String { rawValue }
 
@@ -17,6 +17,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .selection: return "划词操作"
         case .model: return "模型"
         case .screenshot: return "截图"
+        case .sports: return "运动"
         }
     }
 
@@ -28,6 +29,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .selection: return "text.cursor"
         case .model: return "cpu"
         case .screenshot: return "camera.viewfinder"
+        case .sports: return "bicycle"
         }
     }
 
@@ -39,6 +41,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
         case .selection: return "选中文字后弹出的操作菜单与 Prompt"
         case .model: return "划词功能调用的大模型"
         case .screenshot: return "全局快捷键、权限与使用方式"
+        case .sports: return "MyWhoosh 的骑行记录，手动挑着补进高驰"
         }
     }
 }
@@ -123,6 +126,7 @@ struct SettingsView: View {
         case .selection: QuickActionSelectionSettings()
         case .model: QuickActionModelSettings()
         case .screenshot: ScreenshotSettingsView()
+        case .sports: SportsSyncSettingsView()
         }
     }
 

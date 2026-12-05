@@ -1,11 +1,10 @@
 import SwiftUI
 import AppKit
 
-/// 面板的三个 tab。To-do 为主，用量和网络退到后面。
+/// 面板的两个 tab。To-do 为主，用量退到后面。
 enum PanelTab: Hashable {
     case todo
     case usage
-    case network
 }
 
 /// 菜单栏按钮点击后弹出的面板（320pt）。
@@ -17,9 +16,8 @@ struct MenuContentView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
-    @StateObject private var todoStore = TodoStore()
+    @ObservedObject private var todoStore = TodoStore.shared
     @ObservedObject private var birthdayStore = BirthdayStore.shared
-    @ObservedObject private var networkStore = NetworkStore.shared
     @State private var tab: PanelTab = .todo
     @State private var showArchive = false
     @State private var draft = ""
@@ -49,11 +47,6 @@ struct MenuContentView: View {
         .onAppear {
             viewModel.refreshIfStale()
             todoStore.sweepArchive()
-            networkStore.start(interval: tab == .network ? 2 : 30)
-        }
-        .onChange(of: tab) { _, newTab in
-            // 只有网络 tab 可见时才高频采样，其余时间降回 30 秒
-            networkStore.start(interval: newTab == .network ? 2 : 30)
         }
     }
 
@@ -151,7 +144,6 @@ struct MenuContentView: View {
         HStack(spacing: 2) {
             tabButton(.todo, title: "To-do", badge: todoStore.openCount)
             tabButton(.usage, title: "用量", badge: nil)
-            tabButton(.network, title: "网络", badge: nil)
         }
         .padding(2)
         .background(
@@ -223,11 +215,8 @@ struct MenuContentView: View {
         if tab == .todo {
             todoPane
                 .transition(.opacity)
-        } else if tab == .usage {
-            usagePane
-                .transition(.opacity)
         } else {
-            networkPane
+            usagePane
                 .transition(.opacity)
         }
     }
@@ -503,7 +492,8 @@ struct MenuContentView: View {
                                 style: .open,
                                 showCategoryDot: showsDot,
                                 onToggle: { todoStore.toggle(item.id) },
-                                onDelete: { todoStore.delete(item.id) }
+                                onDelete: { todoStore.delete(item.id) },
+                                onOpen: { openDetail(item) }
                             )
                         }
                     }
@@ -583,7 +573,8 @@ struct MenuContentView: View {
                                 style: .done,
                                 showCategoryDot: showsDot,
                                 onToggle: { todoStore.toggle(item.id) },
-                                onDelete: { todoStore.delete(item.id) }
+                                onDelete: { todoStore.delete(item.id) },
+                                onOpen: { openDetail(item) }
                             )
                         }
                     }
@@ -644,7 +635,10 @@ struct MenuContentView: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 0) {
                         ForEach(todoStore.archivedItems) { item in
-                            TodoRow(item: item, style: .archived, onToggle: nil, onDelete: nil)
+                            TodoRow(
+                                item: item, style: .archived,
+                                onToggle: nil, onDelete: nil,
+                                onOpen: { openDetail(item) })
                         }
                     }
                 }
@@ -931,167 +925,6 @@ struct MenuContentView: View {
         )
     }
 
-    // MARK: - 网络
-
-    /// 网络监测。上半屏回答「现在谁在跑」，下半屏回答「这一小时谁用得多」。
-    ///
-    /// 同一个 App 在两段里各出现一次是刻意的：速率高的不一定用量大
-    /// （视频会议一直占着 2 MB/s，一小时可能不如一次系统更新），
-    /// 挤成一行就只能二选一。
-    private var networkPane: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if networkStore.topRates.isEmpty, networkStore.topHourly.isEmpty {
-                networkEmptyState
-            } else {
-                networkGroup(
-                    title: "当前",
-                    trailing: networkStore.isWarmingUp
-                        ? nil
-                        : NetworkFormat.speed(networkStore.downRate + networkStore.upRate)
-                ) {
-                    ForEach(networkStore.topRates) { app in
-                        networkRateRow(app)
-                    }
-                }
-
-                networkGroup(
-                    title: networkStore.isWarmingUp
-                        ? "最近 \(max(1, networkStore.minutesCovered)) 分钟"
-                        : "最近 1 小时",
-                    trailing: networkStore.hourTotal > 0
-                        ? NetworkFormat.bytes(networkStore.hourTotal)
-                        : nil
-                ) {
-                    ForEach(networkStore.topHourly) { app in
-                        networkUsageRow(app)
-                    }
-                }
-                .padding(.top, 12)
-            }
-
-            networkFoot
-        }
-    }
-
-    private func networkGroup<Content: View>(
-        title: String,
-        trailing: String?,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 4) {
-                Text(title)
-                    .font(.system(size: 9.5, weight: .semibold))
-                    .tracking(0.3)
-                    .foregroundStyle(NBTheme.textTertiary)
-                Spacer(minLength: 4)
-                if let trailing {
-                    Text(trailing)
-                        .font(.system(size: 9.5, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(NBTheme.textTertiary)
-                }
-            }
-            .padding(.bottom, 3)
-
-            content()
-        }
-    }
-
-    private func networkRateRow(_ app: NetworkApp) -> some View {
-        HStack(spacing: 6) {
-            networkIcon(app.name)
-            Text(app.name)
-                .font(.system(size: 11.5))
-                .foregroundStyle(NBTheme.textPrimary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Spacer(minLength: 6)
-            Text(NetworkFormat.dominant(app))
-                .font(.system(size: 10.5))
-                .monospacedDigit()
-                .foregroundStyle(NBTheme.accent)
-                .lineLimit(1)
-        }
-        .frame(height: 24)
-    }
-
-    /// 用量行不重复画图标，靠缩进和上一段对齐——同一批 App 出现两次，
-    /// 图标再来一遍只会让两段看起来像两个不同的列表
-    private func networkUsageRow(_ app: NetworkApp) -> some View {
-        HStack(spacing: 6) {
-            Text(app.name)
-                .font(.system(size: 11.5))
-                .foregroundStyle(NBTheme.textPrimary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Spacer(minLength: 6)
-            Text(NetworkFormat.bytes(app.hourTotal))
-                .font(.system(size: 10.5))
-                .monospacedDigit()
-                .foregroundStyle(NBTheme.textSecondary)
-                .lineLimit(1)
-        }
-        .frame(height: 24)
-        .padding(.leading, 23)
-    }
-
-    private func networkIcon(_ name: String) -> some View {
-        let palette: [Color] = [
-            NBTheme.accent, NBTheme.personal, NBTheme.orange, NBTheme.green, NBTheme.pink,
-        ]
-        let tint = palette[Self.stableIndex(name, count: palette.count)]
-        // 系统进程没有像样的首字，用齿轮代替
-        let glyph = name == "系统进程" ? "⚙" : String(name.prefix(1)).uppercased()
-
-        return RoundedRectangle(cornerRadius: 4, style: .continuous)
-            .fill(tint)
-            .frame(width: 17, height: 17)
-            .overlay(
-                Text(glyph)
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white)
-            )
-    }
-
-    /// String.hashValue 每次启动都变，颜色会跟着跳，用固定的 djb2
-    private static func stableIndex(_ text: String, count: Int) -> Int {
-        var hash = 5381
-        for byte in text.utf8 {
-            hash = (hash &* 33) &+ Int(byte)
-        }
-        return abs(hash) % count
-    }
-
-    private var networkFoot: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(networkStore.running ? NBTheme.green : NBTheme.textTertiary)
-                .frame(width: 5, height: 5)
-            Text(networkStore.isWarmingUp
-                ? "采样中 \(networkStore.minutesCovered)/60 分 · 仅存内存"
-                : "每 2 秒采样 · 仅存内存")
-                .font(.system(size: 9.5))
-                .foregroundStyle(NBTheme.textTertiary)
-                .lineLimit(1)
-        }
-        .padding(.top, 9)
-    }
-
-    private var networkEmptyState: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("还没有网络活动")
-                .font(.system(size: 11.5))
-                .foregroundStyle(NBTheme.textSecondary)
-            Text("打开几个网页或同步一下文件，这里就会开始记录。")
-                .font(.system(size: 10.5))
-                .foregroundStyle(NBTheme.textTertiary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 20)
-    }
-
     // MARK: 底部操作
 
     private var actions: some View {
@@ -1115,6 +948,14 @@ struct MenuContentView: View {
     }
 
     // MARK: 行为
+
+    /// 打开详情弹窗。面板是 accessory 策略的独立窗口，得先激活 App，
+    /// 否则弹窗会开在面板后面
+    private func openDetail(_ item: TodoItem) {
+        TodoDetailState.shared.editingID = item.id
+        openWindow(id: "todo-detail")
+        NSApp.activate(ignoringOtherApps: true)
+    }
 
     private func openLogin() {
         NSApp.activate(ignoringOtherApps: true)
@@ -1140,6 +981,8 @@ private struct TodoRow: View {
     var showCategoryDot: Bool = false
     var onToggle: (() -> Void)?
     var onDelete: (() -> Void)?
+    /// 点整行打开详情弹窗。勾选框和删除按钮是 Button，会先吃掉自己的点击
+    var onOpen: (() -> Void)?
 
     @State private var hovering = false
 
@@ -1183,6 +1026,7 @@ private struct TodoRow: View {
                 .fill(hovering ? Color.black.opacity(0.028) : Color.clear)
         )
         .contentShape(Rectangle())
+        .onTapGesture { onOpen?() }
         .onHover { hovering = $0 }
     }
 
@@ -1314,35 +1158,5 @@ private struct StateCard: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
         .padding(.bottom, 8)
-    }
-}
-
-/// 网络数值的显示格式。
-///
-/// 速率只给主导方向的箭头，不并排堆上下行两个数字——面板一行只有 288pt，
-/// 两个数字会把 App 名挤掉，而人一眼要判断的是「谁在吃带宽」。
-private enum NetworkFormat {
-    static func speed(_ bytesPerSecond: Double) -> String {
-        let value = max(0, bytesPerSecond)
-        if value < 1 { return "0 B/s" }
-        if value < 1024 { return String(format: "%.0f B/s", value) }
-        if value < 1_048_576 { return String(format: "%.0f KB/s", value / 1024) }
-        if value < 1_073_741_824 { return String(format: "%.1f MB/s", value / 1_048_576) }
-        return String(format: "%.2f GB/s", value / 1_073_741_824)
-    }
-
-    static func dominant(_ app: NetworkApp) -> String {
-        if app.downRate >= app.upRate {
-            return "↓ " + speed(app.downRate)
-        }
-        return "↑ " + speed(app.upRate)
-    }
-
-    static func bytes(_ count: UInt64) -> String {
-        let value = Double(count)
-        if value < 1024 { return "\(count) B" }
-        if value < 1_048_576 { return String(format: "%.0f KB", value / 1024) }
-        if value < 1_073_741_824 { return String(format: "%.0f MB", value / 1_048_576) }
-        return String(format: "%.1f GB", value / 1_073_741_824)
     }
 }
